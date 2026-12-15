@@ -1,0 +1,8 @@
+/* TEAM */
+Based on: LSA Web Accessibility Data Dashboard
+Created at: LSA Technology Services (LSA TS), University of Michigan
+Original developer: Regan Maharjan
+
+/* SITE */
+Built with: plain HTML, CSS and JavaScript, Python, GitHub Actions and GitHub Pages
+Data from: Siteimprove

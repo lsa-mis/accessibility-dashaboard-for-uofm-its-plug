@@ -31,6 +31,13 @@
   const claims = (platform, tag) => platform.tags.has(tag) || platform.prefixes.some(prefix => tag.startsWith(prefix));
 
   const numeric = v => typeof v === "number" && Number.isFinite(v) && v >= 0;
+  // The sum of one count over some sites, from the sites that have it. Null
+  // when there are sites and not one of them has the count: "nobody knows" is
+  // not 0. For no sites at all the sum is 0.
+  function sumKnown(sites, valueOf) {
+    const known = sites.map(valueOf).filter(numeric);
+    return known.length || !sites.length ? known.reduce((total, value) => total + value, 0) : null;
+  }
   // A site's tags as plain lowercase names: "tag:WordPress" -> "wordpress".
   const labels = s => (s.tags || []).map(t => t.replace(/^tag:/, "").trim().toLowerCase());
   // Sites carrying one of the "excludedTags" are left out of every view.
@@ -232,7 +239,7 @@
     if (typeof value === "string" && /^[\s]*[=+\-@]/.test(text)) text = "'" + text;
     return `"${text.replace(/"/g, '""')}"`;
   }
-  const api = { numeric, labels, visible, reliable, platform, areaTags, inArea, readyThreshold, ready, compare, compareDates, issueChanges, daily, since, baseline, csvCell, pair };
+  const api = { numeric, sumKnown, labels, visible, reliable, platform, areaTags, inArea, readyThreshold, ready, compare, compareDates, issueChanges, daily, since, baseline, csvCell, pair };
   root.ProgressCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

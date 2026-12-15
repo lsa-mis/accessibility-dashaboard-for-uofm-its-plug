@@ -88,6 +88,14 @@ kbd {
   font-family: inherit; font-size: 12px; font-weight: 700; border: 1px solid currentColor;
   border-radius: 5px; padding: 1px 6px; line-height: 1.4;
 }
+/* The links between the two pages: Live snapshot and Progress over time. */
+.page-nav { display: flex; gap: 28px; margin-top: 10px; flex-wrap: wrap; }
+.page-nav a {
+  color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 2px;
+  min-height: 48px; display: inline-flex; align-items: center; border-bottom: 4px solid transparent;
+}
+.page-nav a:hover { border-bottom-color: rgba(255,255,255,.6); color: #FFFFFF; }
+.page-nav a[aria-current="page"] { border-bottom-color: var(--maize); font-weight: 800; }
 
 /* ---------- Tabs ---------- */
 .site-subnav { background: var(--card); border-bottom: 1px solid var(--line); padding: 0 32px; }

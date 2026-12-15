@@ -224,6 +224,27 @@ test("daily filters use each date's metadata, including retagged, renamed, and e
   const replaced = core.compareDates({ sites: [site(1)] }, { sites: [site(2)] });
   assert.equal(replaced.target.same_sites, false, "equal counts with different identities need a coverage warning");
 });
+test("the area filter: an area tag on that date, in any case; \"\" for sites without one", () => {
+  const humanities = { ...site(1), tags: ["tag:WP", "tag:Humanities"] };
+  const both = { ...site(2, 99), tags: ["tag:Drupal", "tag:humanities", "tag:Research"] };
+  const none = { ...site(3), tags: ["tag:WP", "tag:Test Unit"] };
+  const snapshot = { sites: [humanities, both, none] };
+  const keys = filter => core.compareDates(snapshot, snapshot, filter).rows.map(r => r.key);
+  assert.deepEqual(keys({ area: "Humanities" }), [1, 2], "case does not matter");
+  assert.deepEqual(keys({ area: "Research" }), [2], "a site with two area tags is in both areas");
+  assert.deepEqual(keys({ area: "" }), [3], "platform tags and non-area tags are not areas");
+  assert.deepEqual(keys({ area: "Test Unit" }), [], "a non-area tag never names an area");
+  assert.deepEqual(keys({}), [1, 2, 3], "no area filter: every area");
+  assert.deepEqual(keys({ area: "humanities", platforms: ["Drupal"] }), [2], "combined with the other filters");
+  assert.deepEqual(core.compareDates(snapshot, snapshot).rows.map(r => r.areas), [["Humanities"], ["humanities", "Research"], []]);
+  assert.equal(core.inArea(none, ""), true);
+  // Each date's own tags decide: a site retagged between the dates is in the area on one date only.
+  const moved = core.compareDates({ sites: [humanities] }, { sites: [{ ...humanities, tags: ["tag:WP", "tag:Research"] }] }, { area: "Humanities" });
+  assert.equal(moved.total_before, 1);
+  assert.equal(moved.total_after, 0);
+  assert.equal(moved.rows[0].reason, "Outside the end-date filters");
+  assert.equal(core.issueChanges(snapshot, snapshot, { area: "" }).after_total, 1, "the Issues tab follows the same filter");
+});
 test("daily metrics preserve unavailable and zero data with metric-specific coverage", () => {
   const before = { sites: [site(1, 0, 0)] };
   const after = { sites: [{ ...site(1, 0, 0), issues_reliable: false, pdf_count: null }] };

@@ -38,11 +38,12 @@ jobs:
       - name: Check the settings file
         run: python scripts/dashboard_config.py
 
-      # The dashboard is password protected. Only the page, its scripts, the
-      # settings file and encrypted copies of the data are published: never
-      # the plain JSON in data/, the site export, the Python scripts or the
-      # docs. The password is the DASHBOARD_PASSWORD repository secret, and
-      # the page decrypts the data in the browser.
+      # The dashboard is password protected. Only the two pages (index.html
+      # and progress.html), their scripts, the settings file and encrypted
+      # copies of the data are published: never the plain JSON in data/, the
+      # site export, the Python scripts or the docs. The password is the
+      # DASHBOARD_PASSWORD repository secret, and the pages decrypt the data
+      # in the browser.
       #
       # dashboard.config.json is published as it is, readable by anyone who
       # has the address. Keep nothing private in it.
@@ -52,7 +53,7 @@ jobs:
         run: |
           pip install cryptography
           mkdir -p _site/data
-          cp index.html favicon.svg humans.txt dashboard.config.json _site/
+          cp index.html progress.html favicon.svg humans.txt dashboard.config.json _site/
           cp -R assets _site/assets
           rm -f _site/assets/README.md
           python scripts/encrypt_data.py _site/data

@@ -6,10 +6,10 @@
 // Everything unit-specific comes from dashboard.config.json through
 // DashboardConfig (config.js), which must be loaded first.
 //
-// The page uses compare() for its "Change since" strip. compareDates() and
-// issueChanges() are not used by the page yet: they are the same tested
-// rules applied date by date and rule by rule, ready for a progress-over-time
-// view built on the saved history.
+// The snapshot page uses compare() for its "Change since" strip. The
+// Progress over time page (progress-page.js) uses compareDates() for its
+// totals and issueChanges() for its Issues tab: the same rules, applied date
+// by date and check by check.
 (function (root) {
   "use strict";
   const Config = root.DashboardConfig || (typeof require === "function" ? require("./config.js") : null);
@@ -68,12 +68,20 @@
   function pair(before, after, count) {
     return { before, after, change: before === null || after === null ? null : after - before, count };
   }
-  // filter: { platform, platforms: [], tags: ["tag:..."], search }
+  // Whether a site belongs to an area: one of its area tags, compared without
+  // regard to case. The empty name "" stands for sites with no area tag.
+  function inArea(s, area) {
+    const names = areaTags(s).map(t => t.toLowerCase());
+    return area === "" ? names.length === 0 : names.includes(area.toLowerCase());
+  }
+  // filter: { platform, platforms: [], tags: ["tag:..."], area, search }
+  // area: an area tag, "" for sites without one; leave it out for every area.
   function accepts(s, filter) {
     return visible(s) &&
       (!filter.platform || platform(s) === filter.platform) &&
       (!(filter.platforms || []).length || filter.platforms.includes(platform(s))) &&
       (!(filter.tags || []).length || filter.tags.some(t => (s.tags || []).includes(t))) &&
+      (typeof filter.area !== "string" || inArea(s, filter.area)) &&
       (!filter.search || `${s.site_name} ${s.url}`.toLowerCase().includes(filter.search.toLowerCase()));
   }
   const selectedSites = (snapshot, filter = {}) => snapshot.sites.filter(s => accepts(s, filter));
@@ -85,7 +93,7 @@
     const rows = [...new Set([...b.keys(), ...a.keys()])].map(key => {
       const old = b.get(key), current = a.get(key), site = current || old;
       return {
-        key, before: old, after: current, site, platform: platform(site),
+        key, before: old, after: current, site, platform: platform(site), areas: areaTags(site),
         matched: !!(old?.eligible && current?.eligible),
         reason: !old ? "Added / first observed" : !current ? "No longer observed" :
           !old.eligible || !current.eligible ? [...new Set([...(old.reasons || []), ...(current.reasons || [])])].join("; ") : "",
@@ -224,7 +232,7 @@
     if (typeof value === "string" && /^[\s]*[=+\-@]/.test(text)) text = "'" + text;
     return `"${text.replace(/"/g, '""')}"`;
   }
-  const api = { numeric, labels, visible, reliable, platform, areaTags, readyThreshold, ready, compare, compareDates, issueChanges, daily, since, baseline, csvCell, pair };
+  const api = { numeric, labels, visible, reliable, platform, areaTags, inArea, readyThreshold, ready, compare, compareDates, issueChanges, daily, since, baseline, csvCell, pair };
   root.ProgressCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

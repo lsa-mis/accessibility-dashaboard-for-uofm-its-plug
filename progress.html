@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+  Based on the LSA Web Accessibility Data Dashboard by LSA Technology Services (LSA TS),
+  University of Michigan. Original developer: Regan Maharjan.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00274C" />
+  <meta name="robots" content="noindex" />
+  <meta name="author" content="LSA Technology Services (LSA TS), University of Michigan. Original developer: Regan Maharjan." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <!-- The name, here and in the two headings below, is replaced with "title" from dashboard.config.json. -->
+  <title>Progress over time – Web Accessibility Data Dashboard</title>
+  <link rel="stylesheet" href="assets/site-shell.css" />
+  <link rel="stylesheet" href="assets/dashboard.css" />
+  <link rel="stylesheet" href="assets/progress.css" />
+</head>
+<body class="locked">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="gate">
+    <form id="gate-form" novalidate>
+      <h1 id="gate-title">Web Accessibility Data Dashboard</h1>
+      <p class="muted" style="margin:0">Enter the shared password to see the data.</p>
+      <label for="gate-password">Password</label>
+      <input id="gate-password" name="password" type="password" autocomplete="current-password" required aria-describedby="gate-error" />
+      <button class="btn btn-primary" type="submit">Unlock</button>
+      <p id="gate-error" class="gate-error" role="alert"></p>
+    </form>
+  </div>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <div class="site-header__top">
+        <div>
+          <h1 class="site-title" id="site-title">Web Accessibility Data Dashboard</h1>
+          <p class="site-welcome">Welcome. How <span id="unit-name">these websites</span> have changed over time, updated <strong id="latest-date">…</strong>.</p>
+        </div>
+        <button type="button" class="search-trigger" data-open-search aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span>Search sites</span><kbd>Ctrl+K</kbd>
+        </button>
+      </div>
+      <nav class="page-nav" aria-label="Dashboard pages">
+        <a href="./">Live snapshot</a>
+        <a href="progress.html" aria-current="page">Progress over time</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="site-subnav no-print" aria-label="Progress views">
+    <div class="site-subnav__inner">
+      <button type="button" class="tab" data-tab="overview" aria-current="page">Overview</button>
+      <button type="button" class="tab" data-tab="areas" aria-current="false">Areas</button>
+      <button type="button" class="tab" data-tab="sites" aria-current="false">Sites</button>
+      <button type="button" class="tab" data-tab="issues" aria-current="false">Issues</button>
+    </div>
+  </nav>
+
+  <main id="main" class="site-main" tabindex="-1">
+    <div id="notice-sample" class="notice notice-sample" hidden><strong>This is sample data.</strong> The history below is made up, to show how this page works. Your own snapshots replace it from the first refresh on, one a day.</div>
+    <p id="load-status" role="status" class="muted" style="margin:0">Loading saved snapshots…</p>
+    <div id="report-error" class="notice" role="alert" hidden></div>
+    <div id="refresh-warning" class="notice" role="status" hidden></div>
+
+    <section class="card stack" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading" class="sr-only">Choose what to compare</h2>
+      <div class="space-between">
+        <div class="pill-row" role="group" aria-label="Dates being compared">
+          <span class="filter-label" style="min-width:auto">Comparing</span>
+          <button type="button" class="date-btn date-btn--from" id="from-btn" aria-expanded="false" aria-controls="date-picker"></button>
+          <span aria-hidden="true">→</span>
+          <button type="button" class="date-btn date-btn--to" id="to-btn" aria-expanded="false" aria-controls="date-picker"></button>
+          <span class="muted" id="span-label"></span>
+        </div>
+        <div class="seg no-print" id="shortcuts" role="group" aria-label="Comparison period">
+          <button type="button" data-period="week" aria-pressed="false">Last week</button>
+          <button type="button" data-period="month" aria-pressed="false">Last month</button>
+          <button type="button" data-period="quarter" aria-pressed="false">Last 3 months</button>
+          <button type="button" data-period="start" aria-pressed="false">Since tracking began</button>
+        </div>
+      </div>
+      <div id="date-picker" class="date-picker no-print" role="dialog" aria-labelledby="calendar-title" hidden></div>
+      <p id="date-note" class="muted" style="margin:0;font-size:14px"></p>
+      <p id="shortcut-note" class="muted no-print" style="margin:0;font-size:14px" hidden></p>
+      <div class="filter-row no-print" role="group" aria-labelledby="platform-label">
+        <span class="filter-label" id="platform-label">Platform</span>
+        <div class="filter-row" id="filter-platform"></div>
+      </div>
+      <div class="filter-row no-print">
+        <label class="filter-label" for="search">Find a site</label>
+        <input id="search" class="text-input" type="search" placeholder="Name or web address" autocomplete="off" />
+      </div>
+      <div id="active-filters" class="filter-row" hidden>
+        <span class="filter-label">Showing</span>
+        <div class="filter-row" id="active-filter-chips"></div>
+        <button type="button" class="btn" id="clear-filters">Clear filters</button>
+      </div>
+      <p class="sr-only" id="live-status" aria-live="polite"></p>
+    </section>
+
+    <section id="not-comparable" class="notice notice-block" aria-labelledby="not-comparable-title" hidden></section>
+
+    <div id="report" tabindex="-1" hidden>
+      <!-- One slim strip above every tab: the site count across the dates and one coverage note. -->
+      <section id="inventory-summary" class="card context-strip" aria-labelledby="inventory-heading">
+        <div class="context-strip__row">
+          <h2 id="inventory-heading" class="context-strip__label">Sites</h2>
+          <p class="inventory-line">
+            <span class="sr-only">On <span data-comparison-date="before">the start date</span>:</span>
+            <strong class="tnum" id="inventory-before"></strong>
+            <span class="inventory-arrow" aria-hidden="true">→</span>
+            <span class="sr-only">on <span data-comparison-date="after">the end date</span>:</span>
+            <strong class="tnum" id="inventory-after"></strong>
+            <span class="inventory-change" id="inventory-change"></span>
+          </p>
+          <div class="pill-row no-print">
+            <button type="button" class="inventory-link chev" id="inventory-only-end" data-site-filter="new" aria-controls="panel-sites"></button>
+            <button type="button" class="inventory-link chev" id="inventory-only-start" data-site-filter="gone" aria-controls="panel-sites"></button>
+          </div>
+        </div>
+        <p class="context-strip__note"><span id="comparison-coverage"></span> <button type="button" class="link-btn no-print" data-open-glossary>How these numbers work</button></p>
+      </section>
+
+      <!-- OVERVIEW -->
+      <div id="panel-overview" class="tab-panel" tabindex="-1" aria-label="Overview">
+        <section class="card summary-card" aria-labelledby="summary-heading">
+          <div class="summary-text">
+            <h2 id="summary-heading" class="eyebrow" tabindex="-1">In plain words</h2>
+            <p id="headline"></p>
+            <p id="comparison-context" class="muted" style="font-size:14px;margin:0"></p>
+          </div>
+          <button type="button" class="btn no-print" id="open-export">Share or export</button>
+        </section>
+
+        <section aria-labelledby="metrics-heading">
+          <h2 id="metrics-heading" class="sr-only">Key numbers</h2>
+          <div class="grid-auto" id="metrics"></div>
+        </section>
+
+        <section class="card stack" aria-labelledby="trend-heading">
+          <div>
+            <h2 id="trend-heading">Trend: average score</h2>
+            <p class="card-sub">Average score on each snapshot date.</p>
+          </div>
+          <p id="trend-summary" class="trend-summary"></p>
+          <div class="trend">
+            <div class="trend-y tnum muted" aria-hidden="true"><span id="trend-max"></span><span id="trend-min"></span></div>
+            <div class="trend-main">
+              <div class="trend-plot" id="trend-plot" role="group"></div>
+              <div class="trend-x" id="trend-x" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="trend-legend muted">
+            <span><span class="sw sw-from"></span>Start date</span>
+            <span><span class="sw sw-to"></span>End date</span>
+            <span><span class="sw sw-gap"></span>No snapshots</span>
+          </div>
+          <div class="pill-row no-print">
+            <button type="button" class="btn" id="step-earlier">← Earlier start</button>
+            <button type="button" class="btn" id="step-later">Later start →</button>
+            <button type="button" class="btn" id="toggle-trend-table" aria-expanded="false" aria-controls="trend-table-wrap">Show data as a table</button>
+          </div>
+          <div id="trend-table-wrap" class="table-scroll trend-table" tabindex="0" role="region" aria-label="Trend data as a table" hidden>
+            <table class="data-table">
+              <caption class="sr-only">Average score on each snapshot date, newest first</caption>
+              <thead><tr><th scope="col">Date</th><th scope="col" class="num">Average score</th><th scope="col" class="num">Reliable scores / sites in view</th><th scope="col">Notes</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+              <tbody id="trend-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <details class="card" id="counted-details">
+          <summary class="details-summary">How sites are counted</summary>
+          <div class="stack" style="margin-top:12px">
+            <div class="coverage-bar" id="coverage-bar" aria-hidden="true"></div>
+            <ul class="plain-list" id="coverage"></ul>
+          </div>
+        </details>
+
+        <details class="card" id="extra-measures">
+          <summary class="details-summary">Other measures: Level AAA, best practices and PDFs</summary>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th scope="col">Measure</th><th scope="col" class="num" data-comparison-date="before">Start date</th><th scope="col" class="num" data-comparison-date="after">End date</th><th scope="col" class="num">Change</th><th scope="col">Reliable sites (start → end)</th></tr></thead>
+              <tbody id="supplementary-metrics"></tbody>
+            </table>
+          </div>
+        </details>
+        <p id="quality-note" class="notice" hidden></p>
+      </div>
+
+      <!-- AREAS -->
+      <div id="panel-areas" class="tab-panel" tabindex="-1" aria-label="Areas" hidden>
+        <section class="card stack" aria-labelledby="areas-heading">
+          <div>
+            <h2 id="areas-heading">By area</h2>
+            <p class="card-sub">Areas are tags in Siteimprove, the same as in “Sites by area” on the live snapshot. Each date uses its own tags. A site with two area tags counts in both areas. Select an area to see its sites.</p>
+          </div>
+          <p id="areas-note" class="muted"></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Area comparison, scrolls sideways">
+            <table class="data-table">
+              <caption class="sr-only">Area comparison for the selected dates and filters</caption>
+              <thead><tr><th scope="col">Area</th><th scope="col" class="num">Sites (start → end)</th><th scope="col">Ready for manual testing (start → end)</th><th scope="col">Average score (start → end)</th><th scope="col">Issues (start → end)</th><th scope="col" class="num">Needs reliable scores (start → end)</th></tr></thead>
+              <tbody id="areas-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- SITES -->
+      <div id="panel-sites" class="tab-panel" tabindex="-1" aria-label="Sites" hidden>
+        <section class="card stack" aria-labelledby="sites-heading">
+          <div class="space-between">
+            <h2 id="sites-heading" tabindex="-1">Sites <span class="muted tnum" id="sites-count"></span></h2>
+            <button type="button" class="btn no-print" id="export-csv">Export comparison CSV</button>
+          </div>
+          <p id="sites-note" class="muted"></p>
+          <div class="filter-row no-print" id="site-filters" role="group" aria-label="Show sites"></div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Site comparison, scrolls sideways">
+            <table class="data-table" id="sites-table">
+              <caption class="sr-only" id="sites-caption">Site comparison</caption>
+              <thead><tr>
+                <th scope="col" data-sort="site" aria-sort="ascending"><button type="button" class="sort-btn">Site</button></th>
+                <th scope="col">Area and platform</th>
+                <th scope="col" class="num">Score on <span data-comparison-date="before">start date</span></th>
+                <th scope="col" class="num">Score on <span data-comparison-date="after">end date</span></th>
+                <th scope="col" data-sort="target"><button type="button" class="sort-btn">Score change</button></th>
+                <th scope="col" class="num">Issues on <span data-comparison-date="before">start date</span></th>
+                <th scope="col" class="num">Issues on <span data-comparison-date="after">end date</span></th>
+                <th scope="col" data-sort="occurrences"><button type="button" class="sort-btn">Occurrence change</button></th>
+                <th scope="col" class="num">Pages (start → end)</th>
+                <th scope="col">Status</th>
+              </tr></thead>
+              <tbody id="sites-body"></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn no-print" id="sites-show-all" hidden style="align-self:flex-start"></button>
+        </section>
+      </div>
+
+      <!-- ISSUES -->
+      <div id="panel-issues" class="tab-panel" tabindex="-1" aria-label="Issues" hidden>
+        <section class="card stack" aria-labelledby="issues-heading">
+          <div class="space-between">
+            <div>
+              <h2 id="issues-heading" tabindex="-1">Changes by issue <span class="muted tnum" id="issues-count"></span></h2>
+              <p class="card-sub">How many times each issue was found on each selected date. Each date keeps its own recorded totals.</p>
+            </div>
+            <button type="button" class="btn no-print" id="export-issues-csv">Export issues CSV</button>
+          </div>
+          <div id="issues-unavailable" class="notice stack" hidden></div>
+          <div id="issues-content" class="stack">
+            <div class="filter-row no-print" id="issue-filters" role="group" aria-label="Show issues"></div>
+            <p id="issues-note" class="muted" style="margin:0;font-size:14px"></p>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Issue comparison, scrolls sideways">
+              <table class="data-table" id="issues-table">
+                <caption class="sr-only" id="issues-caption">Issue comparison</caption>
+                <thead><tr>
+                  <th scope="col" data-issue-sort="name"><button type="button" class="sort-btn">Issue</button></th>
+                  <th scope="col">Level</th>
+                  <th scope="col" class="num">Occurrences on <span id="issues-before-date">start date</span></th>
+                  <th scope="col" class="num" data-issue-sort="after"><button type="button" class="sort-btn">Occurrences on <span id="issues-after-date">end date</span></button></th>
+                  <th scope="col" data-issue-sort="change"><button type="button" class="sort-btn">Change</button></th>
+                  <th scope="col" class="num">Sites with it (start → end)</th>
+                </tr></thead>
+                <tbody id="issues-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <details class="card glossary">
+      <summary>How these numbers work, and terms used</summary>
+      <ul>
+        <li><strong>Snapshots:</strong> every successful refresh saves one, and none are ever deleted. When there are several on one day, the last one counts. The start and end dates can be any two of them.</li>
+        <li><strong>Each date on its own:</strong> every tab counts each date’s reliable data independently, with the filters applied to that date’s own tags. A date’s totals do not change when the other date changes. Different site coverage can change totals without fixes or regressions.</li>
+        <li><strong>Matched sites:</strong> a confirmed score on both dates. Used for each site’s change and for crossings of the ready line, not to restrict each date’s totals.</li>
+        <li><strong>Score:</strong> Siteimprove’s Title II target (Level A, AA and ARIA). The average score is the average of the confirmed scores. Ready for manual testing:<span id="glossary-ready"> a confirmed score on or above the ready line.</span> Not proof of compliance.</li>
+        <li><strong>Issues (occurrences):</strong> each time a required check (Level A, AA or ARIA) fails on a page. A drop is a net change, not verified fixes.</li>
+        <li><strong>Changes by issue:</strong> occurrences of each Siteimprove check, named as on the Common problems tab of the live snapshot. Counts only sites whose counts for each check were saved and add up, on each date independently.</li>
+        <li><strong>Points:</strong> percentage points (96.2% to 96.5% is +0.3).</li>
+        <li><strong>Site counts:</strong> sites on the start date → sites on the end date, for the active filters, including sites with running scans or unavailable scores. Sites only at one end may reflect tag changes, not necessarily new or retired sites.</li>
+        <li><strong>Areas:</strong> a site’s tags other than its platform tags, the hidden tags and the tags the settings leave out. A site with two area tags counts in both, so the rows can add up to more than the total.</li>
+        <li><strong>Ready crossings:</strong> sites that crossed the ready line between the two dates, among sites with a score on both.</li>
+        <li><strong>Needs reliable data:</strong> estimated scores, failed or running checks, and sites never scanned. Never counted as zero.</li>
+        <li><strong>Not checked recently:</strong> a site that Siteimprove has not checked for a while still counts here, with its last confirmed score. The live snapshot opens with its Last check filter on “Worked”, which leaves such sites out, so its counts can be a little lower.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner"><p id="refresh-meta"></p></div>
+  </footer>
+
+  <!-- Classic scripts, in dependency order. assets/README.md says what each one does. -->
+  <script src="assets/config.js"></script>
+  <script src="assets/progress-core.js"></script>
+  <script src="assets/progress-client.js"></script>
+  <script src="assets/rule-guidance.js" onerror="window.RuleGuidance = window.RuleGuidance || { audiences: {}, rules: {} };"></script>
+  <script src="assets/site-panel.js"></script>
+  <script src="assets/site-search.js"></script>
+  <script src="assets/credits.js"></script>
+  <script src="assets/progress-page.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import gzip
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -623,6 +624,24 @@ class PublicationTests(SettingsCase):
             self.assertFalse(status["success"])
             self.assertEqual(status["run_url"], "https://example.invalid/fixture/repo/actions/runs/1")
             self.assertEqual(published("data/site-tags.csv"), b"newer export\n", "the other commit's change survives")
+
+    def test_the_deploy_publishes_every_page_with_what_it_loads(self):
+        """Every page at the top of the repository is in the deploy's copy
+        command, and every script and style sheet a page loads is there too."""
+        workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+        copy_lines = [line.split() for line in workflow.splitlines()
+                      if line.strip().startswith("cp ") and line.strip().endswith(" _site/")]
+        self.assertEqual(len(copy_lines), 1, "one command copies the pages")
+        pages = sorted(path.name for path in ROOT.glob("*.html"))
+        self.assertIn("progress.html", pages)
+        for page in pages:
+            self.assertIn(page, copy_lines[0], f"the deploy does not publish {page}")
+            html = (ROOT / page).read_text(encoding="utf-8")
+            loaded = re.findall(r'<(?:script src|link rel="stylesheet" href)="([^"]+)"', html)
+            self.assertTrue(loaded, page)
+            for reference in loaded:
+                self.assertTrue(reference.startswith("assets/"), f"{page} loads {reference} from outside assets/")
+                self.assertTrue((ROOT / reference).is_file(), f"{page} loads {reference}, which is missing")
 
     def test_incomplete_collection_is_never_published(self):
         with tempfile.TemporaryDirectory() as temporary:

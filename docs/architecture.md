@@ -123,7 +123,7 @@ A commit made with the workflow's own token does not start other workflows. So t
 
 ## The saved history
 
-Every successful refresh leaves one file in `data/history/`, for example `20261215T072100Z-5e88fb5ed19fd9df.json.gz`: the collection time in UTC, then the first 16 characters of a digest of the content.
+Every successful refresh leaves one file in `data/history/`, for example `20261215T072100Z-cb9915378f30f3d3.json.gz`: the collection time in UTC, then the first 16 characters of a digest of the content.
 
 An observation is much smaller than the snapshot it comes from. For each visible site it keeps only what a comparison needs: the score, the pages, the issue counts per level, the PDF counts, the occurrences of each check, and for each of these whether it can be trusted. Sites with an excluded tag and sign-in pages are left out. [data-format.md](data-format.md#history-observations) lists every field.
 

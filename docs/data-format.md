@@ -291,7 +291,7 @@ The page shows "The latest refresh failed" when `success` is `false`, and "Data 
 
 Each successful refresh adds one file to `data/history/`. An observation is a cut-down copy of that day's `sites.json` and `rules.json`: it keeps what a comparison between two dates needs, and for each number whether it can be trusted.
 
-**The name** is the collection time in UTC and the first 16 characters of a SHA-256 digest of the content: `20261215T072100Z-5e88fb5ed19fd9df.json.gz`. The digest leaves out `source`, so the same data gives the same name whichever run collected it.
+**The name** is the collection time in UTC and the first 16 characters of a SHA-256 digest of the content: `20261215T072100Z-cb9915378f30f3d3.json.gz`. The digest leaves out `source`, so the same data gives the same name whichever run collected it.
 
 **The content** is gzip-compressed JSON without spaces:
 
@@ -375,7 +375,7 @@ A stale scan is still eligible. Only `ok` and `stale` are.
   "schema_version": 1,
   "entries": [
     {
-      "path": "history/20261215T072100Z-5e88fb5ed19fd9df.json.gz",
+      "path": "history/20261215T072100Z-cb9915378f30f3d3.json.gz",
       "generated_at": "2026-12-15T07:21:00+00:00",
       "date": "2026-12-15",
       "site_count": 114,

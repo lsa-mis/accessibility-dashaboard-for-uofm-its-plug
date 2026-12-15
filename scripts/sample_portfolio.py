@@ -57,7 +57,7 @@ from typing import Any, NamedTuple
 
 DEFAULT_SEED = 1817
 DEFAULT_SITES = 120
-DEFAULT_WEEKS = 8
+DEFAULT_WEEKS = 16
 # Room for one of each special kind plus a few ordinary sites, and no more
 # sites than there are invented names.
 MINIMUM_SITES = 30

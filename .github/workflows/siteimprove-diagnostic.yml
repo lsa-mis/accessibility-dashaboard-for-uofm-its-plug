@@ -1,0 +1,43 @@
+name: Siteimprove API diagnostic
+
+# Manual and read-only: prints the raw Siteimprove API responses for a few
+# sites to the run log (site detail, site target, groups, crawl status, and
+# the failed, passed and potential counts of every check). It writes nothing
+# and makes no commits. Use it to see why a site has no score, which fields
+# the API returns for your account, or to check the "points you can gain"
+# arithmetic against Siteimprove (docs/points.md).
+#
+# The log shows your sites' names, addresses and numbers to everyone who can
+# read this repository's Actions runs.
+on:
+  workflow_dispatch:
+    inputs:
+      site_ids:
+        description: "Comma-separated site IDs (blank = a sample from data/sites.json)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Dump raw API responses
+        env:
+          SITEIMPROVE_EMAIL: ${{ secrets.SITEIMPROVE_EMAIL }}
+          SITEIMPROVE_API_KEY: ${{ secrets.SITEIMPROVE_API_KEY }}
+          SITE_IDS: ${{ inputs.site_ids }}
+        run: python scripts/siteimprove_diagnostic.py "$SITE_IDS"

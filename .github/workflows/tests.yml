@@ -1,0 +1,48 @@
+name: Tests
+
+# Runs on every pull request and on every push to main: checks the settings
+# file, then runs the Python and JavaScript tests. Nothing here needs a
+# secret or reaches Siteimprove; the tests use the made-up sample account.
+# tests/README.md says what each test file covers.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt cryptography
+
+      - name: Check the settings file
+        run: python scripts/dashboard_config.py
+
+      - name: Python tests
+        run: python -m unittest discover -s tests -p "test_*.py"
+
+      - name: JavaScript tests
+        run: node --test tests/*.test.js

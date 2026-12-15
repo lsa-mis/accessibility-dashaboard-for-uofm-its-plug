@@ -1,0 +1,79 @@
+name: Refresh Siteimprove data
+
+# Collects every site's numbers from the Siteimprove API, saves them as a
+# dated observation and publishes the dashboard. docs/architecture.md walks
+# through the steps; docs/setup.md lists the secrets this needs.
+on:
+  schedule:
+    # 2 a.m. in the time zone named below. An hour skipped when clocks go
+    # forward runs at the next valid local time. If you change the time, also
+    # change "refreshLabel" in dashboard.config.json, which is the text the
+    # dashboard shows.
+    - cron: "0 2 * * *"
+      timezone: America/Detroit
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commits the new data to main
+  actions: write    # starts the deploy workflow
+
+concurrency:
+  group: siteimprove-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Only main publishes. A run started from another branch does nothing.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Check the settings file
+        run: python scripts/dashboard_config.py
+
+      # The collection is written to a scratch folder, never straight into
+      # data/. It reaches main only if every site was collected.
+      - name: Collect and validate complete observation
+        id: collection
+        env:
+          SITEIMPROVE_EMAIL: ${{ secrets.SITEIMPROVE_EMAIL }}
+          SITEIMPROVE_API_KEY: ${{ secrets.SITEIMPROVE_API_KEY }}
+          SITEIMPROVE_MAX_WORKERS: ${{ vars.SITEIMPROVE_MAX_WORKERS || '8' }}
+          SITEIMPROVE_TIMEOUT: ${{ vars.SITEIMPROVE_TIMEOUT || '300' }}
+          SITEIMPROVE_OUTPUT_DIR: ${{ runner.temp }}/siteimprove-collection
+        run: |
+          mkdir -p "$SITEIMPROVE_OUTPUT_DIR"
+          python scripts/fetch_siteimprove.py
+          python scripts/progress_history.py --data-dir "$SITEIMPROVE_OUTPUT_DIR"
+
+      # Runs after a failed collection too: a failure is recorded in
+      # data/refresh-status.json, and the last good data stays as it was.
+      - name: Publish observation or failed-attempt status
+        if: ${{ always() && !cancelled() }}
+        id: publish
+        env:
+          COLLECTION_SUCCESS: ${{ steps.collection.outcome == 'success' }}
+        run: |
+          if [ "$COLLECTION_SUCCESS" = "true" ]; then
+            python scripts/publish_progress.py --collection "$RUNNER_TEMP/siteimprove-collection" --success
+          else
+            python scripts/publish_progress.py --collection "$RUNNER_TEMP/siteimprove-collection"
+          fi
+
+      # A commit made with the workflow's own token does not start other
+      # workflows, so the deploy is started by hand here.
+      - name: Publish encrypted dashboard and refresh status
+        if: ${{ always() && steps.publish.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main

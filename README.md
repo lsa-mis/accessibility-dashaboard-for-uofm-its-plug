@@ -85,7 +85,7 @@ Those are all of them. Nothing else in the setup is secret, and the settings fil
 
 ### The steps
 
-**1. Create your repository.** Make a new repository from this one and set it to **private** or **internal**: choose **Use this template** on GitHub, or clone this repository and push it to an empty one of your own ([the commands](docs/setup.md#1-create-your-repository)). Keep the branch name `main`.
+**1. Create your repository.** Make a new repository from this one and set it to **private** or **internal**: choose **Use this template** on GitHub if the button is there, or clone this repository and push it to an empty one of your own ([the commands](docs/setup.md#1-create-your-repository)). Keep the branch name `main`.
 
 Until the setup is finished, three things are normal. The **Tests** workflow passes. **Deploy static site to GitHub Pages** fails, because there is no password and Pages is off. **Refresh Siteimprove data** fails every night, because there are no credentials; each failed refresh adds one small commit that records the attempt and changes nothing else. If you would rather not have those, open **Actions → Refresh Siteimprove data → ··· → Disable workflow** now, and enable it again in step 8.
 
@@ -101,7 +101,7 @@ python3 scripts/update_site_tags.py ~/Downloads/sites.csv --tags
 python3 scripts/dashboard_config.py
 ```
 
-**4. Create a Siteimprove API key.** A Siteimprove Account owner or Administrator does this.
+**4. Create a Siteimprove API key.** A Siteimprove Account owner or Administrator does this. Siteimprove's own instructions are in [How to connect to the Siteimprove API](https://help.siteimprove.com/support/solutions/articles/80000448206-how-to-connect-to-the-siteimprove-api), in case your menus look different.
 
 1. In Siteimprove, open **Settings → Integrations → API → API Keys**.
 2. Decide which Siteimprove user the key will belong to. The key sees exactly the sites that user sees, so the user needs access to every site that belongs on the dashboard. Read access is enough. A shared or service account is better than a person's own, because the refresh then keeps working when people leave. If the user does not exist yet, choose **Add user** and create it.
@@ -129,7 +129,7 @@ The API lists 412 sites for this user. Nothing was written.
 
 `Auth check failed: 401 Unauthorized` means the username or the key is wrong. A number of sites far below the number in your export means the key's user cannot see every site.
 
-**5. Add the three secrets to your repository.** In the browser:
+**5. Add the three secrets to your repository.** GitHub describes this under [Using secrets in GitHub Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions). In the browser:
 
 1. Open your repository on GitHub and choose **Settings**. On a narrow window it is under the **···** menu at the end of the row of tabs. If it is not there either, you are not an administrator of the repository: ask someone who is.
 2. In the sidebar, under **Security**, choose **Secrets and variables**, then **Actions**.

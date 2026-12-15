@@ -175,7 +175,7 @@ The Siteimprove API signs in with two values: an **API username** and an **API k
 3. Choose **Create API Key**, type a description such as "Accessibility dashboard", select that user, and choose **Create API Key** again.
 4. The new key is in the table on that page, next to its **API username**. The username is usually the user's email address.
 
-Siteimprove describes the same steps in its Help Center article "How to connect to the Siteimprove API". If your menus are arranged differently, look for **API** under **Integrations**.
+Siteimprove describes the same steps in its Help Center article [How to connect to the Siteimprove API](https://help.siteimprove.com/support/solutions/articles/80000448206-how-to-connect-to-the-siteimprove-api). If your menus are arranged differently, look for **API** under **Integrations**.
 
 Treat the key like a password. Do not put it in an email, a chat message, an issue or a file in the repository.
 
@@ -211,7 +211,7 @@ The API lists 412 sites for this user. Nothing was written.
 
 ## 5. Add the secrets
 
-The pipeline needs three values that must never be written into a file in the repository. GitHub stores them as **repository secrets**: encrypted, handed only to the workflows, and never shown again.
+The pipeline needs three values that must never be written into a file in the repository. GitHub stores them as **repository secrets**: encrypted, handed only to the workflows, and never shown again. GitHub's own instructions are under [Using secrets in GitHub Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions).
 
 | Secret | Value | Used by |
 | --- | --- | --- |

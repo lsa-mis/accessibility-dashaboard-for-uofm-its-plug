@@ -259,12 +259,113 @@ class FetchTests(QuietCase):
                 fetch.fetch_site_issues(None, 1)
 
     def test_malformed_success_cannot_be_zero_issues(self):
-        with patch.object(fetch, "get", return_value={"error": "invalid payload"}):
-            with self.assertRaisesRegex(ValueError, "expected items array"):
-                fetch.paginate(None, "/sites")
-        for value in (None, -1, 1.5, True):
+        for payload in ({"error": "invalid payload"}, ["not", "an", "envelope"]):
+            with patch.object(fetch, "get", return_value=payload):
+                with self.assertRaisesRegex(ValueError, "expected items array"):
+                    fetch.paginate(None, "/sites")
+        for value in (None, -1, 1.5, True, "many", float("inf")):
             with self.assertRaisesRegex(ValueError, "occurrence count"):
                 fetch.aggregate_site_issues([{"conformance": "A", "occurrences": value}])
+        self.assertEqual([fetch.count_or_none(value) for value in (0, 7, 7.0, "7")], [0, 7, 7, 7])
+
+    @staticmethod
+    def page(items, total_items=None, total_pages=None):
+        """One page as Siteimprove sends it; a total left out is not stated."""
+        stated = {"total_items": total_items, "total_pages": total_pages}
+        return {"items": list(items), **{key: value for key, value in stated.items() if value is not None}}
+
+    def read_list(self, *pages):
+        """fetch.paginate("/sites") against these pages, two to a page.
+        Returns what it returned and the page numbers it asked for."""
+        with patch.object(fetch, "PAGE_SIZE", 2), patch.object(fetch, "get", side_effect=list(pages)) as get:
+            try:
+                return fetch.paginate(None, "/sites"), self.asked(get)
+            except ValueError as problem:
+                problem.asked = self.asked(get)
+                raise
+
+    @staticmethod
+    def asked(get):
+        return [int(re.search(r"page_size=2&page=(\d+)$", call.args[1])[1]) for call in get.call_args_list]
+
+    def test_a_whole_list_is_read_page_by_page(self):
+        page = self.page
+        self.assertEqual(self.read_list(page("ab", 5, 3), page("cd", 5, 3), page("e", 5, 3)), (list("abcde"), [1, 2, 3]))
+        self.assertEqual(self.read_list(page("", 0, 0)), ([], [1]), "an empty list is a whole list")
+        self.assertEqual(self.read_list(page("ab", 2, 1)), (list("ab"), [1]))
+        # Only one of the two totals: the other still says where the list ends.
+        self.assertEqual(self.read_list(page("ab", total_pages=2), page("c", total_pages=2)), (list("abc"), [1, 2]))
+        self.assertEqual(self.read_list(page("ab", total_items=3), page("c", total_items=3)), (list("abc"), [1, 2]))
+        # No totals at all: only a page that is not full can be the whole list.
+        self.assertEqual(self.read_list(page("a")), (["a"], [1]))
+        with self.assertRaisesRegex(ValueError, "a full page without total_pages or total_items"):
+            self.read_list(page("ab"))
+
+    def test_a_list_cut_short_is_an_error_never_a_shorter_list(self):
+        page = self.page
+        cut_short = {
+            "page 2 of 3 came back empty": [page("ab", 5, 3), page("", 5, 3)],
+            "page 2 came back empty": [page("ab", total_items=5), page("", total_items=5)],
+            "4 items received, total_items is 5": [page("ab", 5, 3), page("cd", 5, 3), page("", 5, 3)],
+            "3 items received, total_items is 2": [page("ab", 2, 2), page("c", 2, 2)],
+            "1 items received, total_items is 9": [page("a", 9, 1)],
+            "page 1 gave total_pages 3 and total_items 5, page 2 gave 2 and 4": [page("ab", 5, 3), page("cd", 4, 2)],
+            "page 1 gave total_pages 2 and total_items 3, page 2 gave None and None": [page("ab", 3, 2), page("c")],
+        }
+        for message, pages in cut_short.items():
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(fetch.ListDidNotAddUp, re.escape(f"/sites did not add up: {message}")) as raised:
+                    self.read_list(*pages, *pages)
+                self.assertEqual(raised.exception.asked, [*range(1, len(pages) + 1)] * fetch.LIST_READS,
+                                 "read again from the first page before giving up")
+        for value in (-1, 1.5, True, "several"):
+            for key in ("total_items", "total_pages"):
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, f"{key} is ") as raised:
+                    self.read_list({"items": ["a"], "total_items": 1, "total_pages": 1, key: value})
+                self.assertNotIsInstance(raised.exception, fetch.ListDidNotAddUp, "a malformed page is not read again")
+
+    def test_a_list_that_changed_while_it_was_read_is_read_again(self):
+        page, log = self.page, io.StringIO()
+        with redirect_stderr(log):
+            result = self.read_list(page("ab", 3, 2), page("", 3, 2),  # a crawl finished part-way through
+                                    page("ab", 4, 2), page("cd", 4, 2))
+        self.assertEqual(result, (list("abcd"), [1, 2, 1, 2]))
+        self.assertIn("reading a list again: Siteimprove list /sites did not add up: 2 items received, total_items is 3",
+                      log.getvalue())
+
+    def test_a_list_that_does_not_add_up_stops_the_collection(self):
+        problem = fetch.ListDidNotAddUp("Siteimprove list /sites did not add up: 100 items received, total_items is 240")
+        with tempfile.TemporaryDirectory() as temporary:
+            (Path(temporary) / "sites.json").write_text("last-good")
+            with self.assertRaisesRegex(ValueError, "100 items received"):
+                self.run_collection(temporary, paginate=problem)  # the list of sites itself
+            self.assertEqual((Path(temporary) / "sites.json").read_text(), "last-good")
+        # One site's issues or PDFs: not "unavailable" (None), so the site fails and the run with it.
+        with patch.object(fetch, "paginate", side_effect=problem):
+            for read in (fetch.fetch_site_issues, fetch.fetch_site_pdfs):
+                with self.assertRaises(fetch.ListDidNotAddUp):
+                    read(None, 1)
+        log = io.StringIO()
+        with tempfile.TemporaryDirectory() as temporary:
+            patches = self.collection(temporary, **self.healthy(fetch_site_issues=problem))
+            try:
+                for item in patches:
+                    item.start()
+                with redirect_stderr(log), self.assertRaisesRegex(RuntimeError, "Collection incomplete: 1 site"):
+                    fetch.main()
+            finally:
+                for item in reversed(patches):
+                    item.stop()
+        self.assertIn("! skipping site 1 (https://example.edu): ListDidNotAddUp: Siteimprove list /sites did not add up: "
+                      "100 items received, total_items is 240", log.getvalue())
+
+    def test_the_access_check_reports_a_list_it_could_not_read_in_full(self):
+        environment = {"SITEIMPROVE_EMAIL": "fixture", "SITEIMPROVE_API_KEY": "fixture"}
+        problem = fetch.ListDidNotAddUp("Siteimprove list /sites did not add up: page 2 of 3 came back empty")
+        with patch.dict(os.environ, environment), patch.object(fetch, "ping"), \
+                patch.object(fetch, "paginate", side_effect=problem):
+            with self.assertRaisesRegex(SystemExit, "could not be read in full.\n  Siteimprove list /sites did not add up"):
+                fetch.main(["--check"])
 
     def test_pdf_missing_counts_are_unknown_not_zero(self):
         result = fetch.summarize_pdfs([{"url": "https://example.invalid/test.pdf"}])
@@ -516,12 +617,33 @@ class PointsTests(SettingsCase):
             response = requests.Response()
             response.status_code = status
             return requests.HTTPError(response=response)
-        with patch.object(fetch, "paginate", return_value=[{"rule_id": 2, "occurrences": 10}, {"rule_id": 2, "occurrences": 5},
-                                                           {"rule_id": 3, "occurrences": None}, {"occurrences": 4}]):
-            self.assertEqual(fetch.fetch_site_passed(None, 1), {2: 15})
-        for failure in (response_error(503), response_error(404), requests.exceptions.ReadTimeout(), ValueError("bad page")):
+        good = [{"rule_id": 2, "occurrences": 10}, {"rule_id": 2, "occurrences": 5}, {"rule_id": 3, "occurrences": 0}]
+        with patch.object(fetch, "paginate", return_value=good):
+            self.assertEqual(fetch.fetch_site_passed(None, 1), {2: 15, 3: 0})
+        for failure in (response_error(503), response_error(404), requests.exceptions.ReadTimeout(), ValueError("bad page"),
+                        fetch.ListDidNotAddUp("3 items received, total_items is 4")):
             with patch.object(fetch, "paginate", side_effect=failure), redirect_stderr(io.StringIO()):
                 self.assertIsNone(fetch.fetch_site_passed(None, 1), "a points problem must never stop the collection")
+
+    def test_a_passed_count_that_cannot_be_read_is_unknown_not_zero(self):
+        # Dropping the row would leave check 2 out, and a check with no passed
+        # count reads as "never passed": the full weight of the check, as points.
+        issues = [{"rule_id": 2, "conformance": "aa", "occurrences": 10}]
+        fetch.add_points(issues, {})
+        self.assertEqual(issues[0]["points_you_can_gain"], round(fetch.POINTS_PER_WCAG_CHECK, 2),
+                         "what a dropped row would publish")
+        unreadable = ({"rule_id": 2, "occurrences": None}, {"rule_id": 2}, {"occurrences": 4}, {"rule_id": 2, "occurrences": -1},
+                      {"rule_id": 2, "occurrences": 1.5}, {"rule_id": 2, "occurrences": True},
+                      {"rule_id": 2, "occurrences": "many"}, "not a row")
+        for row in unreadable:
+            log = io.StringIO()
+            with self.subTest(row=row), redirect_stderr(log), \
+                    patch.object(fetch, "paginate", return_value=[{"rule_id": 5, "occurrences": 40}, row]):
+                passed = fetch.fetch_site_passed(None, 7)
+                self.assertIsNone(passed)
+                self.assertIn("no points for site 7", log.getvalue())
+                fetch.add_points(issues, passed)
+                self.assertIsNone(issues[0]["points_you_can_gain"])
 
 
 class PublicationTests(SettingsCase):

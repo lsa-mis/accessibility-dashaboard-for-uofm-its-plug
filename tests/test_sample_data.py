@@ -239,7 +239,7 @@ class PortfolioTests(unittest.TestCase):
             path.write_bytes(raw)
             by_id, _, _ = fetch.load_site_tag_csv(path)
             inventory = fetch.load_inventory_rows(path)
-        self.assertEqual(by_id, {row["id"]: row["tags"] for row in expected if row["tags"]})
+        self.assertEqual(by_id, {row["id"]: row["tags"] for row in expected}, "untagged sites too")
         self.assertEqual([(row["site_id"], row["name"], row["url"], row["pages"]) for row in inventory],
                          [(row["id"], row["name"], row["url"], row["pages"]) for row in expected])
 

@@ -120,10 +120,53 @@ class PrepareTests(SettingsCase):
             with redirect_stderr(io.StringIO()):
                 by_id, by_url, _ = fetch.load_site_tag_csv(path)
             inventory = fetch.load_inventory_rows(path)
-        self.assertEqual(by_id, {11: ["Core", "Drupal"]})
-        self.assertEqual(by_url, {"https://example.edu/a": ["Core", "Drupal"]})
+        self.assertEqual(by_id, {11: ["Core", "Drupal"], 12: []}, "a site without tags is still a site the file knows")
+        self.assertEqual(by_url, {"https://example.edu/a": ["Core", "Drupal"], "https://example.edu/b": []})
         self.assertEqual([(row["site_id"], row["pages"], row["tags"]) for row in inventory],
                          [(11, 7, ["Core", "Drupal"]), (12, 0, [])])
+
+    def lookups(self, sites):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "site-tags.csv"
+            path.write_bytes(published(sites))
+            log = io.StringIO()
+            with redirect_stderr(log):
+                return fetch.load_site_tag_csv(path), log.getvalue()
+
+    def test_an_untagged_site_does_not_borrow_a_namesakes_tags(self):
+        # Two sites with one name; only the first has tags, and one of them
+        # ("Archive" here) could be a tag the settings hide sites by.
+        lookups, _ = self.lookups([site(21, "https://example.edu/one/", ["Core", "Archive"], name="Field Station"),
+                                   site(22, "https://example.edu/two/", [], name="Field Station"),
+                                   site(23, "https://example.edu/three/", ["Core", "WP"], name="Herbarium")])
+
+        def found(site_id, url, name):
+            return fetch.lookup_csv_tags({"id": site_id, "url": url, "site_name": name}, *lookups)
+        self.assertEqual(found(22, "https://example.edu/two/", "Field Station"), [], "its own row says: no tags")
+        self.assertEqual(found(21, "https://example.edu/one/", "Field Station"), ["Core", "Archive"])
+        # Not in the file by ID: the address still finds the right row, tagged or not.
+        self.assertEqual(found(92, "https://example.edu/two/", "Field Station"), [])
+        self.assertEqual(found(91, "https://example.edu/one", "Field Station"), ["Core", "Archive"])
+        # Not in the file by ID or address: a name two rows share does not say which site is meant.
+        self.assertEqual(found(93, "https://example.edu/new/", "Field Station"), [])
+        self.assertEqual(found(94, "https://example.edu/new/", "herbarium"), ["Core", "WP"], "a name one row has still matches")
+        self.assertEqual(found(95, "https://example.edu/new/", "Arboretum"), [])
+
+    def test_rows_that_disagree_about_an_address_or_a_name_are_not_used(self):
+        same_tags = [site(31, "https://example.edu/a/", ["Core", "WP"], name="Twin"),
+                     site(32, "https://example.edu/b/", ["WP", "Core"], name="Twin")]
+        (_, by_url, by_name), log = self.lookups(same_tags)
+        self.assertEqual(by_name, {"twin": ["Core", "WP"]}, "rows that agree are no problem")
+        self.assertNotIn("not used", log)
+        different = [site(41, "https://example.edu/a/", ["Core", "WP"], name="One"),
+                     site(42, "https://example.edu/a/", ["Core", "Drupal"], name="Two"),
+                     site(43, "https://example.edu/c/", [], name="Two")]
+        (by_id, by_url, by_name), log = self.lookups(different)
+        self.assertEqual(by_id, {41: ["Core", "WP"], 42: ["Core", "Drupal"], 43: []}, "an ID is never shared")
+        self.assertEqual(by_url, {"https://example.edu/c": []})
+        self.assertEqual(by_name, {"one": ["Core", "WP"]})
+        self.assertIn("3 rows, 2 with tags; matched 3 by id, 1 by url, 1 by name "
+                      "(2 URL(s) or name(s) shared by rows with different tags are not used)", log)
 
 
 class SummaryTests(SettingsCase):

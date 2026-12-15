@@ -21,13 +21,13 @@ Everything in [`data/`](../data/README.md) is sample data until your first refre
 | --- | --- |
 | `data/sites.json` | 119 made-up sites, as the newest collection left them. |
 | `data/rules.json` | The 57 accessibility checks those sites fail, with the sites that fail each. |
-| `data/history/` | Nine weekly observations, 20 October to 15 December 2026, and their index. |
+| `data/history/` | Seventeen weekly observations, 25 August to 15 December 2026, and their index. |
 | `data/site-tags.csv` | The matching site export, in the format Siteimprove writes. |
 | `data/refresh-status.json` | "The last refresh worked." |
 
 Each of these (except the CSV) carries `"sample": true`. That flag has four effects:
 
-- The page shows a yellow notice: "This is sample data."
+- Both pages show a yellow notice: "This is sample data."
 - Links from the dashboard into Siteimprove are off, because the made-up site numbers would open nothing.
 - The site-tags reminder does nothing, because there is no real export to keep fresh.
 - The first real collection replaces the sample data, and the sample observations are deleted from the history. Nobody has to clean up by hand.
@@ -78,7 +78,7 @@ One site is in three rows of this table. The newest site was added five days bef
 
 ### The story
 
-The account changes over the weeks before its end date, so that the saved history has something to compare. Each ordinary site follows one of five paths:
+The account changes over the sixteen weeks before its end date, so that the saved history has something to compare. That is long enough for every shortcut on the Progress over time page, "Last 3 months" included, to find a snapshot to start from. Each ordinary site follows one of five paths:
 
 | Path | Share of sites | What happens |
 | --- | --- | --- |
@@ -141,11 +141,11 @@ It takes a few seconds and prints one line per week:
 
 ```
 Building sample data in …/data ...
-  2026-10-20  117 sites collected and archived
+  2026-08-25  117 sites collected and archived
   ...
   2026-12-15  119 sites collected and archived
 
-Done: 119 sites, 57 accessibility checks, 9 weekly observations from 2026-10-20 to 2026-12-15.
+Done: 119 sites, 57 accessibility checks, 17 weekly observations from 2026-08-25 to 2026-12-15.
 Every file is flagged as sample data. Open the dashboard to see it: docs/development.md.
 ```
 
@@ -153,7 +153,7 @@ Every file is flagged as sample data. Open the dashboard to see it: docs/develop
 | --- | --- | --- |
 | `--out FOLDER` | `data/` | Where to write. |
 | `--end-date YYYY-MM-DD` | today | The day of the newest snapshot. |
-| `--weeks N` | 8 | Weeks of history before it, one observation a week. |
+| `--weeks N` | 16 | Weeks of history before it, one observation a week. With the newest one that makes seventeen observations. |
 | `--sites N` | 120 | Sites in the account, from 30 to 300. |
 | `--seed N` | 1817 | Which made-up account. Another number gives other sites. |
 | `--verbose` | off | Show the fetch's own progress messages. |
@@ -169,7 +169,7 @@ python3 scripts/make_sample_data.py --out .try/site/data --sites 40 --weeks 12 -
 ```
 
 ```bash
-cp -R index.html favicon.svg dashboard.config.json assets .try/site/
+cp -R index.html progress.html favicon.svg dashboard.config.json assets .try/site/
 ```
 
 ```bash
@@ -263,7 +263,7 @@ The stand-in exists to exercise this pipeline. **It is not a reference for the S
 Taken from how the real API behaves, as the fetch has to handle it:
 
 - the addresses of the eleven requests the fetch makes, and HTTP Basic sign-in;
-- lists that arrive in pages, with `items`, `total_items` and `total_pages`;
+- lists that arrive in pages, with `items`, `total_items` and `total_pages` on every page, which is what the fetch checks each list against;
 - 400 answers for a site that was never scanned;
 - a target score and target percentage of 0 for a site whose target Siteimprove has not worked out yet;
 - the `conformance` values `a`, `aa`, `aaa`, `aria` and `si`;

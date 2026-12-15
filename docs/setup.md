@@ -310,7 +310,8 @@ Open it and type the password. Check that:
 - the yellow "This is sample data" notice is gone;
 - the number of sites looks right;
 - the Platform filter shows your platforms, and "Uncategorized" holds only sites that really have no platform tag;
-- a site's side panel (select any site name) has the link **Open this site's issues in Siteimprove**, and it opens that site.
+- a site's side panel (select any site name) has the link **Open this site's issues in Siteimprove**, and it opens that site;
+- **Progress over time**, the second link at the top, opens without asking for the password again. On this first day it says that only one snapshot has been saved. That is correct: it compares two dates, and the next nightly refresh saves the second.
 
 Then share the address and the password with the people who should see the dashboard. Send the password by another route than the address.
 
@@ -318,7 +319,7 @@ Then share the address and the password with the people who should see the dashb
 
 - **Refresh the site export about once a month**, and whenever sites are added or retagged in Siteimprove. The Site tags reminder opens an issue when the file is over 30 days old. [site-tags.md](site-tags.md) has the routine.
 - **Read the guidance text with your accessibility lead.** The Common problems tab says who fixes each problem and how. That text is a draft meant to be edited: [guidance.md](guidance.md).
-- **The change strip on the Overview needs two days of data.** It compares the newest observation with the one a month earlier, or with your first observation until a month has passed. On the first day it reads "Changes appear once two reliable snapshots exist."
+- **Changes over time need two days of data.** The change strip on the Overview compares the newest observation with the one a month earlier, or with your first observation until a month has passed. On the first day it reads "Changes appear once two reliable snapshots exist." The Progress over time page starts on the second day too, and its shortcuts open one by one as the history grows: "Last week" after a week, "Last 3 months" after thirteen. [progress.md](progress.md)
 - **Check "points you can gain" against your own account** before you rely on it: [points.md](points.md#checking-it-against-your-own-account).
 - **Pull before you change anything.** The refresh commits to `main` every night, so a local copy falls behind quickly. Run `git pull` before you start work.
 
@@ -364,5 +365,6 @@ Scheduled workflows run from the repository's default branch, and the jobs above
 - [ ] **Settings → Pages → Source** is **GitHub Actions**.
 - [ ] **Refresh Siteimprove data** has run green once, and the deploy after it.
 - [ ] The published page asks for the password, shows your sites, and no longer says "sample data".
+- [ ] The **Progress over time** link opens the second page without asking again.
 - [ ] The downloaded export is deleted from your computer.
 - [ ] Someone is named in `SITE_TAGS_REMINDER_ASSIGNEES`.

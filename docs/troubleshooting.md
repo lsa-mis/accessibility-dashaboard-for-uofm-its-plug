@@ -22,7 +22,7 @@ This page starts from what you see and works back to the cause. For how the part
 2. Open the failed run, then the failed step. The last lines of its log say what went wrong, in words.
 3. Look at the newest commits on `main`. "Refresh Siteimprove progress snapshot" is a refresh that worked. "Record failed Siteimprove refresh" is one that did not.
 
-A failed refresh never damages the dashboard. It keeps showing the last good data, and the change strip on the Overview says "The latest refresh failed."
+A failed refresh never damages the dashboard. It keeps showing the last good data, and both pages say "The latest refresh failed."
 
 To try again, use **Run workflow** on the workflow's page. For the deploy, always start a new run this way; see [below](#the-deploy-failed) for why "Re-run jobs" does not work there.
 
@@ -48,6 +48,7 @@ The workflow is **Refresh Siteimprove data**. Find the message in the failed ste
 | `… does not look like the per-site inventory export (headers found: …)` | The committed file is another Siteimprove report, for example the summary of tags. | Export the site list from **Settings → Sites** and import it with `scripts/update_site_tags.py`. [site-tags.md](site-tags.md) |
 | `Collection incomplete: N site(s) failed; last-good snapshot preserved` | One or more sites could not be collected, even after five attempts each. | Scroll up to the lines that start with `! skipping site`. Each names the site and the error: see the next table. |
 | `Collection returned no sites; last-good snapshot preserved` | The API user sees no sites. | Check the user's access in Siteimprove. `--check` shows the count. |
+| `ListDidNotAddUp: Siteimprove list /sites did not add up: …` | The list of sites arrived incomplete, twice in a row. The rest of the message says how: a page came back empty, the totals changed between pages, or the number of sites received differs from the total Siteimprove stated. Publishing it would drop sites from the dashboard, so the run stops. | Run again. `python3 scripts/fetch_siteimprove.py --check` reads the same list and writes nothing. If it fails every time, report it to Siteimprove with the message. [architecture.md](architecture.md#lists-are-read-whole-or-not-at-all) |
 | `ValueError: No compatible target percentages in snapshot` | Not one site has a site target percentage. The dashboard's score *is* that percentage. | Set up the site target for your sites in Siteimprove, wait for the next scans, and run the refresh again. |
 | `ValueError: Expected an unambiguous site URL: …` | A site that is only in the export has no site ID, and its address cannot serve as its identity: it is empty, has a query string or a user name, or is not a web address. | Correct or remove that row in Siteimprove, export again and import. |
 | `ValueError: Ambiguous duplicate site identity: …` | Two rows describe the same site. | As above: look for the duplicate in the export. |
@@ -66,11 +67,16 @@ The workflow is **Refresh Siteimprove data**. Find the message in the failed ste
 | `HTTPError 500`, `502`, `503`, `504` | Trouble on Siteimprove's side. | Run again later. If one site fails every night, report it to Siteimprove with the address in the line. |
 | `ConnectionError`, `ChunkedEncodingError` | The connection dropped. | Run again. |
 | `HTTPError 401` in the middle of a run | The key stopped working during the run. | Check the key. |
-| `ValueError` | Siteimprove returned something the fetch does not understand, for example an issue without a count. | Run the **Siteimprove API diagnostic** workflow with that site ID and read the raw answer. |
+| `ListDidNotAddUp: Siteimprove list … did not add up: …` | The site's list of failing checks, or of PDFs, arrived incomplete twice in a row: for example `page 2 of 3 came back empty` or `4 items received, total_items is 5`. | Run again. A scan that finishes on that site while the refresh reads it is the usual cause. If one site fails every night, report it to Siteimprove with the address in the line. |
+| `ValueError: …` | Siteimprove returned something the fetch does not understand. The message says what, for example `Malformed Siteimprove issue: missing or invalid occurrence count`: a failing check without a usable count, which is never read as zero. | Run the **Siteimprove API diagnostic** workflow with that site ID and read the raw answer. |
 
 Lines that say `retry 2 after 10s (503)` are normal. They only matter when the fifth attempt fails too.
 
+A line that starts with `reading a list again:` is normal too. A list changed while it was being read, most often because a scan finished, and it is read once more from the start. It matters only when the second read fails as well.
+
 Lines such as `issues fetch failed: 404`, `PDF data unavailable: HTTP 403`, `crawl status unavailable: HTTP 400` and `passed checks unavailable` are also normal: that list does not exist for that site. The site is collected, and the number shows as "—" on the dashboard.
+
+`passed checks unreadable (a row without a check or a count); no points for site …` means that Siteimprove's list of passed checks for that site had a row the fetch could not use. The site is collected. It has no "points you can gain" until a later refresh reads the list in full: [points.md](points.md#which-checks-get-points).
 
 ### In the step "Publish observation or failed-attempt status"
 
@@ -117,11 +123,14 @@ A yellow warning on the first or second "Deploy to GitHub Pages" step, with a gr
 | A GitHub sign-in page, or a 404 for some people only | The site is published privately (GitHub Enterprise Cloud). Only people who can read the repository can open it. | Give them access to the repository, or change the visibility under **Settings → Pages**. |
 | `Unable to load encrypted dashboard: HTTP 404` under the password field | The page is there but the data is not. | Run the deploy again. If you are looking at a copy on another web server: only GitHub Pages gets the encrypted files, and the page does not read plain data anywhere but on `localhost`. |
 | `Unable to load dashboard.config.json: …` | The settings file is missing next to `index.html`, or is not valid JSON. | On GitHub Pages the deploy checks this first, so it means a hand-made copy. Copy `dashboard.config.json` too. |
-| `Incorrect password. Try again.` | The password is not the one the page was built with. | See the next paragraph. |
+| `Incorrect password. Try again.` | The password is not the one the data was encrypted with. | See the next paragraph. |
+| `Still loading. The dashboard unlocks as soon as it is ready.` | **Unlock** was chosen before the page had finished loading. | Wait. The page unlocks by itself with what was typed. |
+| Choosing **Unlock** reloads the page and nothing else happens; the address now ends in `?` | The page's scripts did not load, so nothing handled the form. Nothing that was typed left the browser or reached the address. | Reload without the cache: Cmd+Shift+R on a Mac, Ctrl+Shift+R elsewhere. Check that nothing blocks scripts for the address. |
+| Only one of the two pages opens | A hand-made copy without `progress.html`, or a deploy from before the page was added. | Run the deploy. |
 
-**The password.** The page is encrypted with the value the `DASHBOARD_PASSWORD` secret had *when the deploy ran*. After you change the secret, the old password keeps working until the next deploy, and then stops. Nobody can read the secret back. If the password is lost, set a new one and run the deploy. Capital letters and spaces at the ends count.
+**The password.** The data is encrypted with the value the `DASHBOARD_PASSWORD` secret had *when the deploy ran*. After you change the secret, the old password keeps working until the next deploy, and then stops. Nobody can read the secret back. If the password is lost, set a new one and run the deploy. Capital letters and spaces at the ends count.
 
-A page that is already open keeps showing the data it has loaded. The next time it is reloaded it asks for the new password.
+A page that is already open keeps showing the data it has loaded. When it needs another file after the password changed, it says "The password no longer opens this data. Reload the page and enter the dashboard's current password". After the reload it asks for the new password. An ordinary deploy, with the password unchanged, does not disturb a page that is open.
 
 ## Messages on the page
 
@@ -132,7 +141,12 @@ A page that is already open keeps showing the data it has loaded. The next time 
 | "Data is overdue: the last successful observation is more than 30 hours old." | No refresh has succeeded for more than a day, and none has recorded a failure. | [The refresh did not run](#the-refresh-did-not-run), or the push was refused: look at the latest run. |
 | "Change over time … Changes appear once two reliable snapshots exist." | There is only one observation, or only one in which any site has a confirmed score. | Wait for tomorrow's refresh. |
 | "No sites have reliable data on both dates yet." | No site in view has a confirmed score on both dates. | Clear the platform, label and search filters. If it stays, look at the Missing data tab. |
-| "Progress history is unavailable: …" | The history could not be read. "HTTP 404" means the index is missing from the published data. "requires a browser with gzip decompression support" means an old browser: Firefox and Safari gained this in 2023. | Run the deploy. Update the browser. |
+| "Progress history is unavailable: …" | The history could not be read, on either page. "HTTP 404" means the index is missing from the published data. "requires a browser with gzip decompression support" means an old browser: Firefox and Safari gained this in 2023. | Run the deploy. Update the browser. |
+| "The password no longer opens this data. Reload the page and enter the dashboard's current password", after "Failed to load data:" or "Progress history is unavailable:" | The dashboard's password was changed while this page was open. | Reload the page and type the new password. |
+| "No snapshots have been saved yet. The first refresh saves the first one." | Progress over time found an empty history, or every observation is older than `trackingStart`. | Run the refresh. Check [`trackingStart`](configuration.md#trackingstart). |
+| "Only one snapshot has been saved so far … Progress over time needs two" | The history holds one day. | Wait for the next nightly refresh. |
+| Other messages on Progress over time | | [progress.md](progress.md#messages-on-the-page) |
+| "Page counts are not available for these sites", or "—" in a card on the Overview | None of the sites in view has that count. A total covers the sites that have the number and is never filled in with zero. | Open the Missing data tab for the reason. |
 | "No scores were collected in the latest pull." | Sites were collected, but none has a score. | The site target is not set up in Siteimprove, or every scan failed. See the Missing data tab. |
 | "Site lists start after the next data refresh." | `rules.json` has no list of sites per check. | Only for data files written by hand or by another tool. A refresh fixes it. |
 | "Failed to load data: …" | `sites.json` could not be read after the password was accepted. | Run the deploy again. |
@@ -161,6 +175,8 @@ A page that is already open keeps showing the data it has loaded. The next time 
 
 **The change strip counts fewer "matched sites" than the site list has.** A site is matched only if it has a confirmed score from a working scan on both dates. New, removed, estimated and failed sites are left out on purpose. [architecture.md](architecture.md#the-saved-history)
 
+**Progress over time counts one more site as ready than the live snapshot, or the two disagree about last month.** They count differently on purpose: [progress.md](progress.md#why-a-number-differs-from-the-live-snapshot).
+
 **The change strip compares with the wrong date.** It uses the newest observation on or before the same day a month earlier, and the first observation until the history is that long. [`trackingStart`](configuration.md#trackingstart) moves the start.
 
 **An observation has the wrong date.** Dates follow the [`timezone`](configuration.md#timezone) setting. With the default, UTC, a refresh at 9 p.m. in Detroit is dated the next day.
@@ -178,6 +194,8 @@ A page that is already open keeps showing the data it has loaded. The next time 
 | Many sites under "Uncategorized" | Their tags match no entry of `platforms`. | Run `python3 scripts/update_site_tags.py data/site-tags.csv --tags`: it lists every tag and what the settings make of it. Then add tags or prefixes to `platforms`. [site-tags.md](site-tags.md#listing-the-tags) |
 | Every site is "Uncategorized" and the Labels filter is empty | There is no `data/site-tags.csv`, or none of its rows matches by ID, address or name. | Import your export. |
 | A new site has no tags | The export is older than the site. | Export and import again. The reminder issue exists for this. |
+| A site has no tags, and another site with the same name has some | The export lists this site without tags. A site takes its tags from its own row and never from a namesake. | Tag the site in Siteimprove, then export and import again. |
+| The refresh log says `… URL(s) or name(s) shared by rows with different tags are not used` | Two rows of the export have the same address or the same name and different tags, so that address or name cannot say which row a site belongs to. Sites are still found by their ID. | Nothing, as long as every site is in the export. A site that is missing from the export and shares its name with another stays untagged until the next export. |
 | A tag changed in Siteimprove and the dashboard still shows the old one | Tags come only from the committed export. | Export and import again. |
 | A "Refresh site-tags.csv" issue keeps opening | The file is older than the limit. | Import a fresh export; the issue closes itself. To change the limit: [site-tags.md](site-tags.md#the-reminder). |
 | The import script stops | It explains why. | [site-tags.md](site-tags.md#when-the-script-stops) |

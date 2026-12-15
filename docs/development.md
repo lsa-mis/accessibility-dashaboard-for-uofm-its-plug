@@ -57,29 +57,34 @@ The repository ships with sample data, so this works on a fresh copy. In a repos
 
 A tab is part of the address: `http://localhost:8000/#problems`, `#ready`, `#sites`, `#missing`.
 
-The browser console shows one `404`, for `data/sites.enc.json`, each time the page loads. That is expected: the page asks for the encrypted data first, and falls back to the plain files when it is not there and the address is on your own computer.
+The second page, Progress over time, is at <http://localhost:8000/progress.html>, with the tabs `#areas`, `#sites` and `#issues`. The sample data gives it seventeen weekly snapshots to compare.
+
+The browser console shows one `404`, for `data/sites.enc.json`, each time a page loads. That is expected: the page asks for the encrypted data first, and falls back to the plain files when it is not there and the address is on your own computer.
 
 ## Where things are
 
 ```
 dashboard.config.json        The one settings file
-index.html                   The page: markup, help texts, glossary
-favicon.svg  humans.txt      Published with the page
+index.html                   The live snapshot: markup, help texts, glossary
+progress.html                Progress over time: markup, help texts, glossary
+favicon.svg  humans.txt      Published with the pages
 
-assets/                      Everything the page loads (assets/README.md)
+assets/                      Everything the pages load (assets/README.md)
   config.js                    reads the settings file
-  progress-core.js             the rules: which sites count, platforms, ready line, comparing two dates
-  progress-client.js           decrypting and unpacking data files, freshness warnings
-  progress-widget.js           the "Change since …" strip
+  progress-core.js             the rules: which sites count, platforms, areas, ready line, comparing two dates
+  progress-client.js           the password screen, reading and decrypting data files, freshness warnings
+  progress-widget.js           the "Change since …" strip on the live snapshot
   problems-core.js             the figures behind the Common problems tab
   siteimprove-links.js         links into the Siteimprove app
   rule-guidance.js             who fixes each check, and how (docs/guidance.md)
   site-panel.js                the side panel
   site-search.js               the Ctrl+K search
   credits.js                   credits
-  dashboard.js                 the page itself: filters, tabs, tables, exports, password screen
-  site-shell.css               colours, type, header, shared components
-  dashboard.css                the dashboard's own layout
+  dashboard.js                 the live snapshot itself: filters, tabs, tables, exports
+  progress-page.js             Progress over time itself: dates, tabs, tables, trend, exports
+  site-shell.css               colours, type, header, password screen, shared components
+  dashboard.css                layout shared by the tabs of both pages
+  progress.css                 what only Progress over time needs
 
 scripts/                     The pipeline and the tools (scripts/README.md)
   dashboard_config.py          reads and checks the settings file
@@ -109,7 +114,7 @@ docs/                        This documentation
 3. Open a pull request. The **Tests** workflow runs on it.
 4. Merge. The push to `main` starts **Deploy static site to GitHub Pages**, and the published page has your change a few minutes later.
 
-A change to the page (anything in `index.html` or `assets/`) is live after that deploy. A change to the pipeline (`scripts/`) takes effect at the next refresh.
+A change to a page (anything in `index.html`, `progress.html` or `assets/`) is live after that deploy. A change to the pipeline (`scripts/`) takes effect at the next refresh.
 
 **Do not try out a pipeline change by running the live workflows.** The refresh and the deploy act only on `main`, so they cannot test a branch, and a refresh from a half-finished change writes to the real data. Use the stand-in API instead: [below](#working-on-the-pipeline). The one workflow that is safe to run from a branch is the diagnostic, which only reads.
 
@@ -123,7 +128,7 @@ python3 -m unittest discover -s tests -p "test_*.py"
 node --test tests/*.test.js
 ```
 
-Both finish in well under a minute: 114 Python tests and 49 JavaScript tests at the time of writing. They use no network beyond `127.0.0.1`, no secrets and no Siteimprove account. [`tests/README.md`](../tests/README.md) says what each file covers.
+Both finish in well under a minute: 123 Python tests and 62 JavaScript tests at the time of writing. They use no network beyond `127.0.0.1`, no secrets and no Siteimprove account. [`tests/README.md`](../tests/README.md) says what each file covers.
 
 To run part of the Python tests, keep `discover` and add `-k`:
 
@@ -151,9 +156,11 @@ Things to know:
 There is no build step. Edit a file, reload the browser.
 
 - **Reload without the cache** after editing a script or a style: Cmd+Shift+R on a Mac, Ctrl+Shift+R elsewhere. A normal reload can keep an old copy. The data files are always fetched fresh.
-- **The order of the `<script>` tags in `index.html` matters.** Each file uses only the ones above it, and `dashboard.js` comes last and starts the page.
-- **Rules go in the "core" files.** `progress-core.js` and `problems-core.js` touch neither the page nor the network, so the same code runs in the browser and in Node. If you are deciding *what a number is*, it belongs there, with a test. `dashboard.js` decides how it is shown.
-- **Everything is redrawn from the state.** A click changes `state` and calls `renderAll()`. There is nothing to keep in step by hand.
+- **The order of the `<script>` tags in `index.html` and `progress.html` matters.** Each file uses only the ones above it. The last one starts the page: `dashboard.js` on the live snapshot, `progress-page.js` on Progress over time.
+- **Rules go in the "core" files.** `progress-core.js` and `problems-core.js` touch neither the page nor the network, so the same code runs in the browser and in Node. If you are deciding *what a number is*, it belongs there, with a test. `dashboard.js` and `progress-page.js` decide how it is shown.
+- **Everything is redrawn from the state.** A click changes the state and calls `renderAll()` (`render()` on Progress over time). There is nothing to keep in step by hand.
+- **A redraw must not lose the keyboard.** Most of a redraw replaces the buttons it draws, and a replaced button no longer has focus. On the live snapshot `renderAll()` notes the control that had focus and, when the redraw replaced it, focuses its replacement (`keepFocus()`). It finds the replacement by its `id`, or by its `data-` attributes inside the nearest parent that has an `id`. Give a new control one or the other.
+- **Data is read in one way.** `ProgressClient.load(name)` returns a data file, decrypted on the published page and plain on your computer. The password screen is `ProgressClient.gate()`. A page never calls `fetch` for data itself.
 - **Text that reaches the page as HTML goes through `escapeHtml()`.** Site names, addresses and tags come from Siteimprove and are not to be trusted as markup. Cells of a downloaded CSV go through `ProgressCore.csvCell()`, which also stops a spreadsheet from running a cell as a formula.
 - **The browser console** shows errors from the page. It also prints one line of credits; leave it.
 
@@ -164,20 +171,20 @@ python3 scripts/make_sample_data.py --out .try/site/data --sites 40 --weeks 12 -
 ```
 
 ```bash
-cp -R index.html favicon.svg dashboard.config.json assets .try/site/
+cp -R index.html progress.html favicon.svg dashboard.config.json assets .try/site/
 ```
 
 ```bash
 python3 -m http.server 8001 --bind 127.0.0.1 --directory .try/site
 ```
 
-`.try/` is ignored by Git. [sample-data.md](sample-data.md#a-scratch-copy-with-other-data) says what the options do. The scratch copy has its own copy of the page, so copy `assets/` again after you edit them, or serve the repository itself and point it at other data only when you need to.
+`.try/` is ignored by Git. [sample-data.md](sample-data.md#a-scratch-copy-with-other-data) says what the options do. The scratch copy has its own copy of the pages, so copy `assets/` again after you edit them, or serve the repository itself and point it at other data only when you need to.
 
 ### Checking the page as its users will meet it
 
 The dashboard is about accessibility, so its own page has to hold up. After a change to the interface:
 
-- Go through it with the keyboard alone: Tab, Shift+Tab, Enter, Space, Escape, and Ctrl+K for the search. Focus must always be visible, and must return to the control that opened a panel when the panel closes.
+- Go through it with the keyboard alone, on both pages: Tab, Shift+Tab, Enter, Space, Escape, and Ctrl+K for the search. Focus must always be visible. It must stay on a control after the control was used, and return to the control that opened a panel when the panel closes.
 - Check that every new control has a name a screen reader can say, and that a figure shown only by colour or bar length is also there as text.
 - Narrow the window to a phone's width. Wide tables scroll inside their own box.
 - Check contrast when you add a colour. The colours are custom properties at the top of `assets/site-shell.css`.
@@ -216,14 +223,14 @@ Anything collected from an address on your own computer is marked as sample data
 
 ## Trying the password screen
 
-On your own computer the page skips the password, so to see the screen you need an encrypted build like the one the deploy makes:
+On your own computer the pages skip the password, so to see the screen you need an encrypted build like the one the deploy makes:
 
 ```bash
 mkdir -p .try/pages/data
 ```
 
 ```bash
-cp -R index.html favicon.svg humans.txt dashboard.config.json assets .try/pages/
+cp -R index.html progress.html favicon.svg humans.txt dashboard.config.json assets .try/pages/
 ```
 
 ```bash
@@ -234,9 +241,14 @@ DASHBOARD_PASSWORD='a test password' python3 scripts/encrypt_data.py .try/pages/
 python3 -m http.server 8002 --bind 127.0.0.1 --directory .try/pages
 ```
 
-The third command prints "Encrypted 13 data resources" for the shipped sample data: four files and nine observations. Open <http://localhost:8002/> and the page asks for the password, because this folder has a `data/sites.enc.json`.
+The third command prints "Encrypted 21 data resources" for the shipped sample data: four files and seventeen observations. Open <http://localhost:8002/> and the page asks for the password, because this folder has a `data/sites.enc.json`.
 
-Things to try: a wrong password ("Incorrect password. Try again."), the right one, and a reload, which does not ask again until the tab is closed.
+Things to try:
+
+- No password ("Enter the password.") and a wrong one ("Incorrect password. Try again."). The address in the browser must not change: the password never goes into it.
+- The right one, then a reload and the link to the other page. Neither asks again until the tab is closed.
+- **A deploy while a page is open.** Run the third command again. It encrypts everything afresh, with a new salt, exactly as a deploy does. A password screen that was already open still unlocks, and an unlocked page still loads what it needs: on Progress over time, choose **Since tracking began**.
+- **A changed password.** Run the third command with another password. A page that is open says "The password no longer opens this data. Reload the page and enter the dashboard's current password" when it next reads a file. After a reload the old password is refused and the new one opens the page.
 
 `encrypt_data.py` always reads from the repository's `data/`. Always give it an output folder: without one it writes the encrypted copies into `data/` itself, and the local page then starts asking for a password. (Git ignores those files. Delete `data/*.enc.json` and `data/history/*.enc.json` to undo it.)
 
@@ -251,6 +263,22 @@ python3 scripts/make_sample_data.py --end-date 2026-12-15
 Rebuild it when you change what the fetch writes, the format of an observation, or the made-up account, so that the shipped files show the change. With the same options the result is the same, byte for byte, so the diff of a rebuild contains only what your change did. Leave out `--end-date` to end the sample history today.
 
 A rebuild that changes the data also renames the observation files, because each name carries a digest of its content. No code or test depends on the names. [data-format.md](data-format.md#history-observations) and [architecture.md](architecture.md#the-saved-history) quote the newest one as an example, and the screenshots in `docs/images/` show the sample data, so bring those up to date in the same change.
+
+The three screenshots are the pages as headless Chrome draws them at a width of 1280 pixels, taken from the local server. On a Mac:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --no-first-run --user-data-dir=/tmp/dashboard-screenshots --window-size=1280,1290 --virtual-time-budget=9000 --screenshot=docs/images/overview.png http://127.0.0.1:8000/
+```
+
+`--user-data-dir` gives this Chrome a profile of its own, so a Chrome that is already open is left alone.
+
+| Image | Address | Height |
+| --- | --- | --- |
+| `overview.png` | `/` | 1290 |
+| `common-problems.png` | `/#problems` | 1518 |
+| `progress.png` | `/progress.html` | 1690 |
+
+Retake them when the header, a tab that is shown, or the sample data changes.
 
 The generator refuses to run where `data/` holds real data. That is deliberate: in a repository that is in use, there is nothing to rebuild. [sample-data.md](sample-data.md#rebuilding-the-sample-data) describes the options.
 
@@ -273,7 +301,14 @@ The generator refuses to run where `data/` holds real data. That is deliberate: 
 
 **Guidance for a Siteimprove check.** [guidance.md](guidance.md).
 
-**A tab.** Add the button and the panel to `index.html`, the name to `TABS`, a render function, and a call to it in `renderAll()`.
+**A tab.** Add the button and the panel to `index.html`, the name to `TABS`, a render function, and a call to it in `renderAll()`. On Progress over time the same four places are in `progress.html` and `assets/progress-page.js`, where the redraw is `render()`.
+
+**A page.** Start from `progress.html`: keep its `<head>`, the password form, the header with the page links, and the scripts `config.js`, `progress-core.js` and `progress-client.js` in that order, followed by your own. Your script calls `ProgressClient.gate(start)` and reads data only through `ProgressClient.load()`. Then:
+
+1. Link the new page in the `page-nav` list of the other pages.
+2. Add it to the `cp` line of the deploy, `.github/workflows/pages.yml`. A test fails while a page at the top of the repository is missing from that line.
+3. Add its name to the list of pages in `tests/progress-client.test.js`. That test keeps every password form free of field names.
+4. Add it to the `cp` commands on this page, and describe it in the README.
 
 ## Habits of this code
 
@@ -319,7 +354,7 @@ Run the settings check and the tests after the merge, before you push.
 
 - [ ] `python3 scripts/dashboard_config.py` passes.
 - [ ] Both test commands pass.
-- [ ] The page was opened and the changed part used, with the keyboard too.
+- [ ] The changed page was opened and the changed part used, with the keyboard too.
 - [ ] No data file changed, unless the change is a rebuild of the sample data.
 - [ ] No real site name, address, ID, user name, key or password is in the diff.
 - [ ] The documentation says what the code now does: [configuration.md](configuration.md) for settings, [data-format.md](data-format.md) for fields, the folder's README for a new file.

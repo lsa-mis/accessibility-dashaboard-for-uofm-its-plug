@@ -1,12 +1,18 @@
 # Web Accessibility Data Dashboard
 
-A dashboard of Siteimprove accessibility results for all of a unit's websites, with the small pipeline that keeps it current. Every night a GitHub Actions workflow reads the latest results from the Siteimprove API, adds the site tags from a Siteimprove export (a CSV file), saves a dated copy, and publishes a password-protected page on GitHub Pages.
+A dashboard of Siteimprove accessibility results for all of a unit's websites, with the small pipeline that keeps it current. Every night a GitHub Actions workflow reads the latest results from the Siteimprove API, adds the site tags from a Siteimprove export (a CSV file), saves a dated copy, and publishes two password-protected pages on GitHub Pages: the latest results, and how they have changed over time.
 
 This repository is a template. It opens with made-up sample data, so you can see everything work before you connect it to anything. Making it yours takes one settings file, three repository secrets and one export from Siteimprove. [Set it up, step by step](#set-it-up-step-by-step) lists what you need and what to do.
 
 ![The Overview tab, showing the sample data](docs/images/overview.png)
 
 ## What the dashboard shows
+
+The dashboard is two pages. Each links to the other at the top, and one password opens both.
+
+### Live snapshot
+
+The latest results, on `index.html`.
 
 | Tab | What it answers |
 | --- | --- |
@@ -22,6 +28,23 @@ A number the dashboard does not have is shown as "—". It is never shown as zer
 
 ![The Common problems tab: who needs training, the problems by impact, and one problem in detail](docs/images/common-problems.png)
 
+### Progress over time
+
+Any two saved dates side by side, on `progress.html`, with the average score on every date between them.
+
+| Tab | What it answers |
+| --- | --- |
+| **Overview** | In one sentence, what changed between the two dates. Then the sites ready for manual testing, the average score and the issues, each with where it started; how many sites crossed the ready line, in either direction; and the trend of the average score, as a chart and as a table. |
+| **Areas** | The same figures for each part of your unit, taken from the site tags. Selecting an area lists its sites. |
+| **Sites** | Every site on both dates: its score, its issues and its pages, then and now. One click shows the sites that improved, slipped, became ready or are no longer ready. With a CSV export. |
+| **Issues** | How often each accessibility check failed on each date, and on how many sites. With a CSV export. |
+
+The page opens on the last month. **Last week**, **Last 3 months** and **Since tracking began** are one click away, and a calendar picks any two saved dates. **Share or export** gives the comparison as a plain-language summary to copy, a CSV file, or a printout; each carries its dates, its filters and its caveats, so a number cannot travel without them.
+
+This page needs two saved snapshots. The sample data has seventeen. Your own history starts with your first refresh and gains one snapshot a night, so the page works from the second day on. [docs/progress.md](docs/progress.md) explains how each number is counted.
+
+![The Progress over time page: the comparison of two dates, the key numbers and the trend](docs/images/progress.png)
+
 ## How it works
 
 ```
@@ -35,14 +58,14 @@ A number the dashboard does not have is shown as "—". It is never shown as zer
                     scripts/publish_progress.py ─► one commit on main
                                 │
                                 ▼
-                    scripts/encrypt_data.py ─► GitHub Pages: index.html, assets/ and
-                                               encrypted copies of the data
+                    scripts/encrypt_data.py ─► GitHub Pages: index.html, progress.html,
+                                               assets/ and encrypted copies of the data
                                 │
                                 ▼
-                    The page asks for the password and decrypts the data in the browser.
+                    Each page asks for the password and decrypts the data in the browser.
 ```
 
-There is no server, no database and no build step: the page is plain HTML, CSS and JavaScript, and the pipeline is a handful of Python scripts run by GitHub Actions. [docs/architecture.md](docs/architecture.md) describes each part.
+There is no server, no database and no build step: the pages are plain HTML, CSS and JavaScript, and the pipeline is a handful of Python scripts run by GitHub Actions. [docs/architecture.md](docs/architecture.md) describes each part.
 
 ## See it now, with the sample data
 
@@ -52,7 +75,7 @@ You need only Python 3 to look at the dashboard. From a copy of this repository:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Then open <http://127.0.0.1:8000/>. On your own computer the page reads the plain files in `data/` and asks for no password. The yellow notice says the data is made up; [docs/sample-data.md](docs/sample-data.md) describes the made-up account behind it and how to run the whole pipeline against a stand-in for the Siteimprove API.
+Then open <http://127.0.0.1:8000/>. **Progress over time** is the second link at the top of the page. On your own computer the pages read the plain files in `data/` and ask for no password. The yellow notice says the data is made up; [docs/sample-data.md](docs/sample-data.md) describes the made-up account behind it and how to run the whole pipeline against a stand-in for the Siteimprove API.
 
 ## Set it up, step by step
 
@@ -175,7 +198,7 @@ The script takes the user names out, checks the file, and opens a pull request t
 
 **8. Run the first refresh.** Open **Actions → Refresh Siteimprove data**. If you disabled it in step 1, choose **Enable workflow**. Then choose **Run workflow** on `main`. The run collects every site, commits your data in place of the sample data, and starts the deploy. A few dozen sites take a couple of minutes; a thousand take half an hour or more. When it has finished, wait for the run it started under **Actions → Deploy static site to GitHub Pages** to turn green.
 
-**9. Open the dashboard.** The address is on the deploy run's summary page and under **Settings → Pages**. It normally looks like `https://<owner>.github.io/<repository>/`. Type the password. The yellow "This is sample data" notice is gone, and the sites are yours. Send the address and the password to the people who should see the dashboard, by two different routes.
+**9. Open the dashboard.** The address is on the deploy run's summary page and under **Settings → Pages**. It normally looks like `https://<owner>.github.io/<repository>/`. Type the password. The yellow "This is sample data" notice is gone, and the sites are yours. **Progress over time** says that it needs a second snapshot; tomorrow night's refresh saves it. Send the address and the password to the people who should see the dashboard, by two different routes.
 
 ### After the setup
 
@@ -186,7 +209,7 @@ From now on the data refreshes itself every night. What is left for people to do
 | When | Workflow | What it does |
 | --- | --- | --- |
 | Every night at 2 a.m. | Refresh Siteimprove data | Collects every site's results, commits them with a dated observation, then starts the deploy. A failed run changes nothing but a status file. |
-| Every push to `main` | Deploy static site to GitHub Pages | Encrypts the data with the shared password and publishes the page. |
+| Every push to `main` | Deploy static site to GitHub Pages | Encrypts the data with the shared password and publishes the two pages. |
 | Mondays at 9 a.m. | Site tags reminder | Opens an issue when `data/site-tags.csv` is more than 30 days old, and closes it once the file is updated. |
 | Every pull request and push to `main` | Tests | Checks the settings file and runs the Python and JavaScript tests. |
 | By hand | Siteimprove API diagnostic | Prints the raw API responses for a few sites to the run log. Changes nothing. |
@@ -198,19 +221,19 @@ Times are in the `America/Detroit` time zone; [docs/setup.md](docs/setup.md#the-
 | Path | Contents |
 | --- | --- |
 | [`dashboard.config.json`](dashboard.config.json) | The one settings file: [docs/configuration.md](docs/configuration.md) |
-| [`index.html`](index.html), [`assets/`](assets/README.md) | The dashboard page, its scripts and its styles |
+| [`index.html`](index.html), [`progress.html`](progress.html), [`assets/`](assets/README.md) | The two pages, their scripts and their styles |
 | [`data/`](data/README.md) | The latest snapshot, the saved history and the site export. Sample data until your first refresh |
 | [`scripts/`](scripts/README.md) | The pipeline, the site-tags import, the sample-data generator and the stand-in API |
 | [`tests/`](tests/README.md) | Python and JavaScript tests |
 | [`.github/workflows/`](.github/workflows) | The five workflows in the table above |
 | [`docs/`](docs/README.md) | The documentation |
-| `favicon.svg`, `humans.txt` | Small files published with the page |
+| `favicon.svg`, `humans.txt` | Small files published with the pages |
 
 ## Who can see what
 
 - **The repository holds the data in plain form.** Anyone who can read the repository can read every site's results without the password. Keep the repository private or internal.
-- **The published page is encrypted.** GitHub Pages serves only the page, its scripts, the settings file and encrypted copies of the data. The data is decrypted in the visitor's browser with the shared password, which is never stored in the repository.
-- **The settings file is published as it is**, readable by anyone who has the page's address. Keep nothing private in it.
+- **The published data is encrypted.** GitHub Pages serves only the two pages, their scripts, the settings file and encrypted copies of the data. The data is decrypted in the visitor's browser with the shared password, which is never stored in the repository.
+- **The settings file is published as it is**, readable by anyone who has the dashboard's address. Keep nothing private in it.
 - **A raw Siteimprove site export names every user with access to each site.** Never commit one. The import script removes the names before anything reaches the repository.
 
 [docs/architecture.md](docs/architecture.md#publishing-and-the-password) has the detail, including what the password does and does not protect.
@@ -221,6 +244,7 @@ Times are in the `America/Detroit` time zone; [docs/setup.md](docs/setup.md#the-
 | --- | --- |
 | Refresh the site tags (monthly, or when tagging changes) | Export the site list in Siteimprove, then `python3 scripts/update_site_tags.py ~/Downloads/sites.csv --pr`: [docs/site-tags.md](docs/site-tags.md) |
 | Refresh the numbers now instead of tonight | **Actions → Refresh Siteimprove data → Run workflow** |
+| Report what changed since last month, or between any two dates | **Progress over time → Share or export**: [docs/progress.md](docs/progress.md#sharing-a-comparison) |
 | Change the name, deadline, platforms or ready line | Edit `dashboard.config.json`: [docs/configuration.md](docs/configuration.md) |
 | Change the password | Change the `DASHBOARD_PASSWORD` secret, then run **Actions → Deploy static site to GitHub Pages** |
 | Change who fixes a problem, or the advice shown for it | Edit `assets/rule-guidance.js`: [docs/guidance.md](docs/guidance.md) |
@@ -234,6 +258,7 @@ Times are in the `America/Detroit` time zone; [docs/setup.md](docs/setup.md#the-
 | [docs/setup.md](docs/setup.md) | Connecting the template to your Siteimprove account and publishing it |
 | [docs/configuration.md](docs/configuration.md) | Every key in `dashboard.config.json` |
 | [docs/site-tags.md](docs/site-tags.md) | The Siteimprove site export: why it is needed and how to keep it fresh |
+| [docs/progress.md](docs/progress.md) | The Progress over time page: what it compares and how it counts |
 | [docs/sample-data.md](docs/sample-data.md) | The sample data, the stand-in API and the generator |
 | [docs/architecture.md](docs/architecture.md) | How the pieces fit together, and the rules they keep |
 | [docs/data-format.md](docs/data-format.md) | Every field of every data file |

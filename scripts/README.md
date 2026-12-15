@@ -57,13 +57,19 @@ As a module: `current()` returns the settings with defaults applied, `validate()
 python3 scripts/fetch_siteimprove.py --check
 ```
 
-Signs in, counts the sites the API user can see, and writes nothing. It asks for the API username and the key if they are not in the environment. Use it to try a new key.
+Signs in, counts the sites the API user can see, and writes nothing. It asks for the API username and the key if they are not in the environment. Use it to try a new key. It reads the list of sites exactly as a collection does, so it also says when that list cannot be read in full.
 
 ```bash
 python3 scripts/fetch_siteimprove.py
 ```
 
 Collects everything and writes `sites.json` and `rules.json`. Nothing is written unless every site was collected.
+
+Three things it never does, each of which would put a wrong number on the dashboard:
+
+- **It never publishes part of a list.** Siteimprove sends lists in pages and states their totals. A list whose pages do not add up to its total is read once more, and refused if it still does not (`paginate()`).
+- **It never reads a count it cannot use as zero.** A missing, negative or fractional count fails the site, or for passed checks leaves the site without points (`count_or_none()`).
+- **It never gives a site another site's tags.** A site takes the tags of its own row in the export, found by ID, then address, then name. A row without tags ends the search, and an address or a name that rows with different tags share is not used (`load_site_tag_csv()`, `lookup_csv_tags()`).
 
 | Environment variable | Default | Meaning |
 | --- | --- | --- |
@@ -102,7 +108,7 @@ Run by the refresh workflow only. It commits and pushes to `main`: the new snaps
 DASHBOARD_PASSWORD='a test password' python3 scripts/encrypt_data.py .try/pages/data
 ```
 
-Reads the data files from `data/` and writes an encrypted copy of each into the folder you name. Always name one: without it the copies land in `data/`. [docs/development.md](../docs/development.md#trying-the-password-screen) shows how to look at the result, and [docs/architecture.md](../docs/architecture.md#how-the-encryption-works) describes the format.
+Reads the data files from `data/` and writes an encrypted copy of each into the folder you name. Always name one: without it the copies land in `data/`. Every run makes a new salt, shared by all the files of that run. [docs/development.md](../docs/development.md#trying-the-password-screen) shows how to look at the result, and [docs/architecture.md](../docs/architecture.md#how-the-encryption-works) describes the format.
 
 ## update_site_tags.py
 
@@ -153,7 +159,7 @@ Describes the made-up account, prints the command that points the fetch at it, a
 python3 scripts/make_sample_data.py --end-date 2026-12-15
 ```
 
-Rebuilds `data/` as shipped: 119 sites, 57 checks, nine weekly observations. Options: `--out`, `--end-date`, `--weeks`, `--sites`, `--seed`, `--verbose`. The same options give the same files, byte for byte. It refuses to write where real data is.
+Rebuilds `data/` as shipped: 119 sites, 57 checks, seventeen weekly observations. Options: `--out`, `--end-date`, `--weeks`, `--sites`, `--seed`, `--verbose`. The same options give the same files, byte for byte. It refuses to write where real data is.
 
 [docs/sample-data.md](../docs/sample-data.md) covers the account, the stand-in and the generator.
 

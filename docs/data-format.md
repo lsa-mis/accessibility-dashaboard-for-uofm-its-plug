@@ -19,11 +19,11 @@ Everything the dashboard shows comes from a handful of files in [`data/`](../dat
 
 | File | What it holds | Written by | Read by |
 | --- | --- | --- | --- |
-| `data/sites.json` | The latest snapshot: one row per site. | The fetch | The page, the archiver, the diagnostic |
-| `data/rules.json` | The latest snapshot seen from the other side: one row per accessibility check, with the sites that fail it. | The fetch | The page, the archiver |
-| `data/refresh-status.json` | Whether the latest refresh attempt worked. | The publisher | The page |
-| `data/history/<time>-<digest>.json.gz` | One observation per successful refresh. Never edited. | The archiver | The page |
-| `data/history/index.json` | The list of observations. | The archiver, the publisher | The page |
+| `data/sites.json` | The latest snapshot: one row per site. | The fetch | The live snapshot page, the archiver, the diagnostic |
+| `data/rules.json` | The latest snapshot seen from the other side: one row per accessibility check, with the sites that fail it. | The fetch | The live snapshot page, the archiver |
+| `data/refresh-status.json` | Whether the latest refresh attempt worked. | The publisher | Both pages |
+| `data/history/<time>-<digest>.json.gz` | One observation per successful refresh. Never edited. | The archiver | Both pages: the live snapshot reads two for its change strip, Progress over time reads all of them |
+| `data/history/index.json` | The list of observations. | The archiver, the publisher | Both pages |
 | `data/site-tags.csv` | Your Siteimprove site export. | You, with `scripts/update_site_tags.py` | The fetch |
 
 "The fetch" is [`scripts/fetch_siteimprove.py`](../scripts/fetch_siteimprove.py), "the archiver" is [`scripts/progress_history.py`](../scripts/progress_history.py) and "the publisher" is [`scripts/publish_progress.py`](../scripts/publish_progress.py). [architecture.md](architecture.md) says when each one runs.
@@ -283,9 +283,9 @@ The same roll-up once more for each tag, counting only the sites that carry it: 
 | `attempted_at` | time | When the latest refresh attempt was published. |
 | `success` | true/false | `false` when the collection failed. The other files then still hold the last good data. |
 | `run_url` | text | The workflow run, when there is one. |
-| `sample` | `true` | Only for made-up data. The page then shows no freshness warning. |
+| `sample` | `true` | Only for made-up data. The pages then show no freshness warning. |
 
-The page shows "The latest refresh failed" when `success` is `false`, and "Data is overdue" when the newest observation is more than 30 hours old.
+Both pages show "The latest refresh failed" when `success` is `false`, and "Data is overdue" when the newest observation is more than 30 hours old.
 
 ## History observations
 
@@ -393,9 +393,9 @@ A stale scan is still eligible. Only `ok` and `stale` are.
 | `path` | The observation, relative to `data/`. |
 | `generated_at`, `date` | Its collection time and its `reporting_date`. |
 | `site_count` | Rows in the observation. |
-| `eligible_count` | Rows with `eligible: true`. The page does not use an observation with none as a starting point. |
+| `eligible_count` | Rows with `eligible: true`. Neither page uses an observation with none as a starting point. |
 | `mean_target` | The average `target_percentage` of the eligible rows. `null` when there are none. |
-| `rule_counts` | Whether the observation has per-check counts. |
+| `rule_counts` | Whether the observation has per-check counts. The Issues tab of Progress over time needs them on both dates. |
 | `sample` | Only for made-up data. |
 
 The index is rebuilt from the observation files every time, oldest first. Never edit it by hand: delete or add observation files and let `scripts/progress_history.py` or the next refresh rebuild it. When two observations have the same `date`, the page uses the later one.

@@ -109,7 +109,7 @@ Text, not empty.
 
 A short machine-friendly name. It is used in two places:
 
-- the names of downloaded files, for example `history-department-accessibility-2026-12-15-412sites.csv`;
+- the names of downloaded files, for example `history-department-accessibility-2026-12-15-412sites.csv`, and from Progress over time `history-department-progress-2026-11-15-to-2026-12-15.csv`;
 - the name under which a visitor's browser keeps the password for the session, `history-department-dashboard-password`, so that two dashboards opened in the same browser do not mix up their passwords.
 
 Lowercase letters, digits and single hyphens: `history`, `history-department`, `unit-2`.
@@ -157,7 +157,7 @@ Hidden is not the same as removed. The site's row is still in `data/sites.json` 
 
 Tags that are neither a platform nor a part of your unit: a tag every site carries, hosting tags, billing tags.
 
-The detail of a common problem has a "Sites by area" chart. An *area* is any tag on a site that is not a platform tag, not an excluded tag and not listed here. So if every site is tagged `History Department`, list that tag here, or the chart's biggest bar will always be "History Department".
+The detail of a common problem has a "Sites by area" chart, and the Progress over time page has an Areas tab. An *area* is any tag on a site that is not a platform tag, not an excluded tag and not listed here. So if every site is tagged `History Department`, list that tag here. Otherwise the chart's biggest bar will always be "History Department", and the Areas tab will carry a row that is simply the whole unit.
 
 This setting changes nothing else. All tags, these included, remain available in the Labels filter.
 
@@ -179,6 +179,8 @@ A site is *ready* when all of these hold:
 
 The ready line is a hand-over threshold for your own programme. It says nothing about legal compliance, and the page says so.
 
+Progress over time applies the line as it is set today to every saved date. Raising it lowers the number of sites "ready" on past dates as well.
+
 ### deadline
 
 The date you are working toward. The Overview shows it with the number of days left, and "Deadline reached" from that day on. With `null` the countdown is not shown.
@@ -195,7 +197,7 @@ The time zone that decides which calendar day an observation belongs to, as an [
 
 A collection that finishes at 2:10 a.m. on 5 March in Detroit happened at 07:10 UTC on 5 March, so either zone gives the same date. One that runs at 9 p.m. Detroit time happened at 02:00 UTC *the next day*. With the right zone the observation is dated the day your team thinks it was.
 
-Use the zone the schedule is written in. Only the saved history uses this setting; the page shows dates as they were saved.
+Use the zone the schedule is written in. The setting dates each observation when it is saved, and the pages show dates as they were saved. Progress over time also uses it to print the time of day at which each snapshot was collected.
 
 ### scanStaleDays
 
@@ -209,7 +211,7 @@ The environment variable `SITEIMPROVE_SCAN_STALE_DAYS` overrides this setting fo
 
 ### trackingStart
 
-The first day the change strip on the Overview may compare with. Observations saved before this date are ignored by the page. Nothing is deleted: the files stay in `data/history/`.
+The first day that comparisons may start from. Observations saved before this date are ignored by both pages: the change strip on the Overview does not compare with them, and Progress over time does not offer or download them. Nothing is deleted: the files stay in `data/history/`.
 
 Use it when the early observations should not be compared with, for example because the site list was still being cleaned up. With `null`, every saved observation counts.
 
@@ -253,6 +255,7 @@ The page calls a site's score "Siteimprove's Title II target (Level A, AA and AR
 | File | Where |
 | --- | --- |
 | [`index.html`](../index.html) | The glossary at the bottom of the page: the "Score" entry and the "Level A, AA" entry. |
+| [`progress.html`](../progress.html) | The glossary at the bottom of the page: the "Score" entry. |
 | [`assets/dashboard.js`](../assets/dashboard.js) | The two sentences under "How much of the problem this is", and the CSV column heading "Score (Title II target %)", which appears twice. |
 | [`assets/problems-core.js`](../assets/problems-core.js) | A code comment only. |
 
@@ -266,6 +269,8 @@ These are fixed in the code. Each is one small edit if you need another value.
 | --- | --- |
 | The score groups: "Meets the goal" at 100%, "Close" from 95%, "Needs work" below | `targetGroupOf` and `GROUPS` in [`assets/dashboard.js`](../assets/dashboard.js) |
 | What the page shows when it opens: issue types Level A, AA and ARIA, and sites whose last check worked | `DEFAULT_LEVELS` and `DEFAULT_SCAN` at the top of [`assets/dashboard.js`](../assets/dashboard.js) |
+| What Progress over time opens on (the last month), and its shortcuts: 7 days, a calendar month, 91 days | `start()` and `periodStart()` in [`assets/progress-page.js`](../assets/progress-page.js) |
+| When a score counts as improved or slipped: a change of more than 0.05 points | `SITE_FILTERS` in [`assets/progress-page.js`](../assets/progress-page.js) |
 | The time of the nightly refresh | `.github/workflows/fetch-siteimprove.yml`: [setup.md](setup.md#the-schedule-and-the-time-zone) |
 | How old the site export may get before a reminder opens | The `SITE_TAGS_MAX_AGE_DAYS` repository variable: [site-tags.md](site-tags.md#the-reminder) |
 | Who fixes each problem, and the advice shown | [`assets/rule-guidance.js`](../assets/rule-guidance.js): [guidance.md](guidance.md) |

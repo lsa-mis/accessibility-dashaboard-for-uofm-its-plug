@@ -23,7 +23,7 @@ That text is not data from Siteimprove. It lives in one file, [`assets/rule-guid
 
 | On the page | Field |
 | --- | --- |
-| The name of a problem, in every list and in the site panel | `plain` |
+| The name of a problem, in every list and in the site panel, and on the Issues tab of Progress over time | `plain` |
 | The "Who needs training?" cards, the "Who fixes it" label | `audience` |
 | The "Fixed in" label, and the training tip (one fix in the theme, or page by page) | `fixedIn` |
 | "Why it matters" | `why` |

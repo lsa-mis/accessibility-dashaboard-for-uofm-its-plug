@@ -81,7 +81,9 @@ The calculation itself matches Siteimprove for AAA and best-practice checks too;
 
 For a check without points the page shows the reason instead. The texts are `NO_POINTS_RULES` and `NOT_IN_TARGET_NOTE` in the fetch, and they travel to the page in the `points_note` field of [`rules.json`](data-format.md#rulesjson).
 
-**A site has no points at all** when its passed counts could not be read. Nothing is guessed: the points are left empty for that site, and the rest of the collection carries on.
+**A site has no points at all** when its passed counts could not be read. That covers a list that is not available, a list that did not arrive whole, and a list with a row that names no check or has no usable count. Nothing is guessed: the points are left empty for that site, and the rest of the collection carries on.
+
+The last case matters more than it looks. If such a row were only skipped, its check would be missing from the passed counts, the calculation would read that as "never passed", and the check would be given its full weight: the largest possible number of points, from a row nobody could read. The refresh log names the site instead: `passed checks unreadable (a row without a check or a count); no points for site …`.
 
 ## Colour contrast
 

@@ -21,7 +21,7 @@ data/
 | --- | --- | --- |
 | `sites.json`, `rules.json` | The nightly refresh | Every successful refresh replaces both. |
 | `refresh-status.json` | The nightly refresh | Every attempt, successful or not. |
-| `history/*.json.gz` | The nightly refresh | One file is added each time. Existing files are never changed. |
+| `history/*.json.gz` | The nightly refresh | One file is added each time. Existing files are never changed. The Progress over time page is drawn from these. |
 | `history/index.json` | The nightly refresh | Rebuilt each time from the files in the folder. |
 | `site-tags.csv` | You, with `scripts/update_site_tags.py` | About once a month, and when sites are added or retagged. |
 
@@ -29,7 +29,7 @@ data/
 
 ## Until your first refresh, this is sample data
 
-The template ships with a made-up account so that the dashboard opens right away: 119 sites, 57 checks and nine weekly observations. Every address is on `example.edu`, and none of it describes a real website. You can tell sample data by a line near the top of each JSON file:
+The template ships with a made-up account so that the dashboard opens right away: 119 sites, 57 checks and seventeen weekly observations. Every address is on `example.edu`, and none of it describes a real website. You can tell sample data by a line near the top of each JSON file:
 
 ```json
 "sample": true,

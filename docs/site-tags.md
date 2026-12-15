@@ -204,7 +204,20 @@ python3 scripts/check_site_tags_age.py --dry-run
 
 The fetch ([`scripts/fetch_siteimprove.py`](../scripts/fetch_siteimprove.py)) reads `data/site-tags.csv` at every refresh and takes three things from it.
 
-**Tags.** Each site the API returns gets the tags of its row in the file. The row is found by Site ID; if the ID is not in the file, by address; if that fails too, by name. A cell such as `WordPress, Humanities, Research` is split at commas (semicolons and vertical bars also work). Nothing is ever guessed from a site's name or address: a site without tags in the file has no tags on the dashboard.
+**Tags.** Each site the API returns gets the tags of its row in the file. The row is found by Site ID; if the ID is not in the file, by address; if that fails too, by name. A cell such as `WordPress, Humanities, Research` is split at commas (semicolons and vertical bars also work).
+
+Nothing is ever guessed from a site's name or address, and two details keep it that way:
+
+- **A row without tags is an answer.** The first of the three lookups that finds the site's row settles it, also when that row has no tags. A site that the file lists without tags therefore has no tags on the dashboard. It never goes on to take the tags of another site that happens to have the same name.
+- **A shared address or name finds nothing.** When two rows have the same address, or the same name, and different tags, that address or name does not say which row is meant. It is left out of the lookup, and those sites are found by their ID only.
+
+The refresh log says how the file was read. For the sample export:
+
+```
+  read the site export (utf-16, tab-separated): 119 rows, 116 with tags; matched 119 by id, 119 by url, 119 by name
+```
+
+When rows disagree, the line ends with a count: `(2 URL(s) or name(s) shared by rows with different tags are not used)`.
 
 **The list of sites.** A site that is in the file but that the API did not return is still shown, with its name, address and tags and no numbers. The Missing data tab lists it as "In the site export only". The usual reasons are that the API user has no access to the site, or that the site was deleted in Siteimprove after the export was made.
 

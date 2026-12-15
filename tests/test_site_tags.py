@@ -138,7 +138,7 @@ class PrepareTests(SettingsCase):
         # ("Archive" here) could be a tag the settings hide sites by.
         lookups, _ = self.lookups([site(21, "https://example.edu/one/", ["Core", "Archive"], name="Field Station"),
                                    site(22, "https://example.edu/two/", [], name="Field Station"),
-                                   site(23, "https://example.edu/three/", ["Core", "WP"], name="Herbarium")])
+                                   site(23, "https://example.edu/three/", ["Core", "WP"], name="Seed Library")])
 
         def found(site_id, url, name):
             return fetch.lookup_csv_tags({"id": site_id, "url": url, "site_name": name}, *lookups)
@@ -149,7 +149,7 @@ class PrepareTests(SettingsCase):
         self.assertEqual(found(91, "https://example.edu/one", "Field Station"), ["Core", "Archive"])
         # Not in the file by ID or address: a name two rows share does not say which site is meant.
         self.assertEqual(found(93, "https://example.edu/new/", "Field Station"), [])
-        self.assertEqual(found(94, "https://example.edu/new/", "herbarium"), ["Core", "WP"], "a name one row has still matches")
+        self.assertEqual(found(94, "https://example.edu/new/", "seed library"), ["Core", "WP"], "a name one row has still matches")
         self.assertEqual(found(95, "https://example.edu/new/", "Arboretum"), [])
 
     def test_rows_that_disagree_about_an_address_or_a_name_are_not_used(self):

@@ -304,3 +304,13 @@ test("CSV escaping prevents formulas but preserves numeric reductions", () => {
   assert.equal(core.csvCell("a,b\nc"), '"a,b\nc"');
   assert.equal(core.csvCell(null), '""');
 });
+
+test("only an http or https address is ever used as a link", () => {
+  for (const url of ["https://example.edu/lab/", "http://example.edu", "HTTPS://Example.edu/Lab"]) assert.equal(core.webAddress(url), url);
+  assert.equal(core.webAddress("  https://example.edu/lab/\n"), "https://example.edu/lab/", "trimmed");
+  // What a row of the site export could hold instead of a web address.
+  for (const url of ["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,<p>x</p>", "vbscript:x", "mailto:web@example.edu",
+    "//example.edu/lab/", "example.edu/lab/", "https://", "", null, undefined]) {
+    assert.equal(core.webAddress(url), "", String(url));
+  }
+});

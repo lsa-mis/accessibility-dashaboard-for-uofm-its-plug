@@ -1,7 +1,8 @@
 // Pure rules shared by the page and the tests: which sites count, which
-// platform a site belongs to, when a site is ready for manual testing, and
-// how two saved observations are compared. No DOM, no network. Works in the
-// browser (window.ProgressCore) and in Node tests (module.exports).
+// platform a site belongs to, when a site is ready for manual testing, how
+// two saved observations are compared, and which site addresses may become
+// links. No DOM, no network. Works in the browser (window.ProgressCore) and
+// in Node tests (module.exports).
 //
 // Everything unit-specific comes from dashboard.config.json through
 // DashboardConfig (config.js), which must be loaded first.
@@ -239,7 +240,19 @@
     if (typeof value === "string" && /^[\s]*[=+\-@]/.test(text)) text = "'" + text;
     return `"${text.replace(/"/g, '""')}"`;
   }
-  const api = { numeric, sumKnown, labels, visible, reliable, platform, areaTags, inArea, readyThreshold, ready, compare, compareDates, issueChanges, daily, since, baseline, csvCell, pair };
+  // A site's address when the pages may link to it: an http or https address,
+  // trimmed. "" for anything else, such as javascript: or data: in a row of
+  // the site export, which the pages then show as text and never as a link.
+  function webAddress(url) {
+    const text = String(url ?? "").trim();
+    try {
+      const { protocol } = new URL(text);
+      return protocol === "http:" || protocol === "https:" ? text : "";
+    } catch (_) {
+      return "";
+    }
+  }
+  const api = { numeric, sumKnown, labels, visible, reliable, platform, areaTags, inArea, readyThreshold, ready, compare, compareDates, issueChanges, daily, since, baseline, csvCell, webAddress, pair };
   root.ProgressCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

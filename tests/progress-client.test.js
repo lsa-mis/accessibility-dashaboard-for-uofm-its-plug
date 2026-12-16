@@ -160,6 +160,19 @@ test("an empty password is asked for and a wrong one refused", async () => {
   assert.deepEqual(await page.client.load("sites"), SITES);
 });
 
+test("what is kept for the session is the password that opened the data, whatever the box holds by then", async () => {
+  const page = openPage(await deploy(PASSWORD));
+  await page.client.gate(page.onUnlock);
+  // Someone types on while the key is made: the box changes under the try.
+  const real = crypto.subtle.deriveKey;
+  crypto.subtle.deriveKey = function (...parameters) { page.input.value = "typed on"; return real.apply(this, parameters); };
+  try {
+    page.submit(PASSWORD);
+    await until(() => page.unlocks === 1, "the page to unlock");
+  } finally { delete crypto.subtle.deriveKey; }
+  assert.equal(page.stored.get("unit-dashboard-password"), PASSWORD);
+});
+
 test("a password is checked against the dashboard as it is published now, not as it was when the page opened", async () => {
   const page = openPage(await deploy(PASSWORD));
   await page.client.gate(page.onUnlock);

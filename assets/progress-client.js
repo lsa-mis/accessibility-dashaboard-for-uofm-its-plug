@@ -153,15 +153,18 @@
   // One try of the password in the box.
   async function attempt() {
     const input = part("gate-password"), error = part("gate-error"), button = part("gate-form").querySelector("button");
+    // Read once. The box stays editable while the key is made, and what is
+    // kept for the session must be the password that opened the data.
+    const password = input.value;
     error.textContent = "";
-    if (!input.value) { error.textContent = "Enter the password."; input.focus(); return; }
+    if (!password) { error.textContent = "Enter the password."; input.focus(); return; }
     busy = true;
     button.disabled = true;
     button.textContent = "Unlocking…";
     try {
       const payload = await publishedNow();
       if (!payload) unlock();
-      else if (await tryUnlock(input.value, payload)) { storePassword(input.value); unlock(); }
+      else if (await tryUnlock(password, payload)) { storePassword(password); unlock(); }
       else { error.textContent = "Incorrect password. Try again."; input.select(); }
     } catch (failure) {
       error.textContent = `Unable to load encrypted dashboard: ${failure.message}`;

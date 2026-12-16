@@ -1,9 +1,11 @@
 name: Site tags reminder
 
 # data/site-tags.csv is a manual Siteimprove export; nothing refreshes it on
-# its own. Every Monday this opens one issue when the file is more than 30
-# days old (the SITE_TAGS_MAX_AGE_DAYS repository variable overrides the
-# limit), and closes that issue once the file is updated. Set the
+# its own. Every Monday this opens one issue when the last import is more
+# than 30 days old (the SITE_TAGS_MAX_AGE_DAYS repository variable overrides
+# the limit), and closes that issue after the next import. An import is the
+# newest commit to data/site-tags.csv or data/site-tags-checked.json, which
+# the import script also writes for an export that changed nothing. Set the
 # SITE_TAGS_REMINDER_ASSIGNEES repository variable to a comma-separated list
 # of GitHub logins to assign the issue. It reads commit dates and issues
 # only: no Siteimprove calls and no commits. While data/ still holds the
@@ -17,6 +19,7 @@ on:
       - main
     paths:
       - data/site-tags.csv
+      - data/site-tags-checked.json
   workflow_dispatch:
 
 permissions:

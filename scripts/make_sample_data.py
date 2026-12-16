@@ -19,7 +19,9 @@ matching site-tags.csv and a refresh-status.json. Every file is flagged as
 sample data, because it came from an API on this computer.
 
 The same arguments always produce the same files, byte for byte. A folder
-that holds real data is never touched: the script stops instead.
+that holds real data is never touched: the script stops instead. Everything
+is built in a temporary folder and replaces the old sample data only once it
+is complete, so a build that stops on the way changes nothing.
 docs/sample-data.md describes the made-up account and what to do with it.
 """
 
@@ -117,34 +119,65 @@ def collect(stand_in: stand_in_api.StandIn, day: date, seed: int, work: Path, ve
             json.loads((work / "rules.json").read_text(encoding="utf-8")))
 
 
+def put(source: Path, target: Path) -> None:
+    """Copy a file into place in one step: a reader finds the old file or the new one, never part of one."""
+    temporary = target.with_name(target.name + ".tmp")
+    shutil.copyfile(source, temporary)
+    temporary.replace(target)
+
+
+def replace_sample_data(staged: Path, out: Path) -> None:
+    """Put a complete, staged data folder in place of the sample data in `out`.
+
+    The order keeps `out` readable at every step: the new observations first,
+    then the index that lists them, then the newest collection's files. The
+    earlier observations go last, once no index lists them. check_destination()
+    has made sure that everything being replaced is sample data.
+    """
+    history = out / "history"
+    history.mkdir(parents=True, exist_ok=True)
+    earlier = {path.name for path in history.glob("*.json.gz")}
+    built = sorted((staged / "history").glob("*.json.gz"))
+    for path in built:
+        shutil.copyfile(path, history / path.name)
+    put(staged / "history" / "index.json", history / "index.json")
+    for name in ("sites.json", "rules.json", "site-tags.csv", "refresh-status.json"):
+        put(staged / name, out / name)
+    for name in sorted(earlier - {path.name for path in built}):
+        (history / name).unlink()
+
+
 def build(out: Path, end: date, weeks: int = DEFAULT_WEEKS, sites: int = DEFAULT_SITES,
           seed: int = DEFAULT_SEED, verbose: bool = False) -> dict:
-    """Write the sample data into `out` and return a few facts about it."""
+    """Write the sample data into `out` and return a few facts about it.
+
+    Everything is built in a temporary folder first, and `out` is changed only
+    once every week has been collected and archived. A build that stops on the
+    way leaves the sample data that was there before as it was.
+    """
     try:
         dashboard_config.current()
         portfolio = Portfolio(seed, sites, end, weeks)
     except (dashboard_config.ConfigError, ValueError) as error:
         raise SampleDataError(str(error)) from None
     check_destination(out)
-    history = out / "history"
-    if history.is_dir():
-        sample_data.remove_sample_observations(history)   # earlier sample data; rebuilt below
     days = [end - timedelta(weeks=back) for back in range(weeks, -1, -1)]
     with tempfile.TemporaryDirectory(prefix="sample-data-") as temporary, stand_in_api.running(portfolio) as stand_in:
         work = Path(temporary)
+        staged = work / "data"   # the new data folder, complete before it replaces anything
         for day in days:
             snapshot, rules = collect(stand_in, day, seed, work, verbose)
-            progress_history.append_snapshot(snapshot, history, "sample", rules=rules)
+            progress_history.append_snapshot(snapshot, staged / "history", "sample", rules=rules)
             if not verbose:
                 print(f"  {day}  {snapshot['site_count']} sites collected and archived")
-        out.mkdir(parents=True, exist_ok=True)
         for name in ("sites.json", "rules.json", "site-tags.csv"):
-            shutil.copyfile(work / name, out / name)
-    finished = collection_times(end, seed)[1]
-    progress_history.atomic_json(out / "refresh-status.json", {
-        "attempted_at": (finished + timedelta(seconds=41)).isoformat(timespec="seconds"),
-        "success": True, "sample": True,
-    })
+            shutil.copyfile(work / name, staged / name)
+        finished = collection_times(end, seed)[1]
+        progress_history.atomic_json(staged / "refresh-status.json", {
+            "attempted_at": (finished + timedelta(seconds=41)).isoformat(timespec="seconds"),
+            "success": True, "sample": True,
+        })
+        replace_sample_data(staged, out)
     return {"sites": snapshot["site_count"], "first": days[0], "last": days[-1], "observations": len(days),
             "rules": len(rules["rules"])}
 

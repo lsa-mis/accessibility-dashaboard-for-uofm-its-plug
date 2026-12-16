@@ -624,6 +624,28 @@ class GeneratorTests(SettingsCase):
                 build(out)
         self.assertFalse(out.exists(), "nothing half-built is left behind")
 
+    def test_a_build_that_stops_leaves_the_earlier_sample_data_as_it_was(self):
+        out = self.folder / "data"
+        build(out)
+        before = files_in(out)
+        real_fetch = fetch.main
+        for stopping in (1, 2):   # on the first collection of the new build, or after one has worked
+            calls = []
+
+            def fetch_until_it_stops():
+                calls.append(None)
+                if len(calls) == stopping:
+                    raise SystemExit("no answer from the API")
+                return real_fetch()
+
+            with self.subTest(stopping=stopping), patch.object(fetch, "main", side_effect=fetch_until_it_stops):
+                with self.assertRaises(make_sample_data.SampleDataError):
+                    build(out, end=END + timedelta(days=3))
+                self.assertEqual(files_in(out), before)
+        # The Progress page can still read every observation its index lists.
+        for entry in read(out / "history" / "index.json")["entries"]:
+            self.assertTrue((out / entry["path"]).is_file(), entry["path"])
+
 
 class SeparationTests(SettingsCase):
     """Sample data is replaced by real data and never mixed with it."""

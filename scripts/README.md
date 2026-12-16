@@ -121,9 +121,11 @@ Checks the export and says what would change. Writes nothing.
 | Option | What it does |
 | --- | --- |
 | `--tags` | Lists every tag in the export and what the settings file makes of it: platform, area, hidden. Writes nothing. |
-| `--pr` | Opens a pull request that updates `data/site-tags.csv`, from the newest `main`. Needs the GitHub CLI. Your working files are not touched. |
-| `--write` | Replaces the local `data/site-tags.csv`. You commit it yourself. |
+| `--pr` | Opens a pull request that updates `data/site-tags.csv` and `data/site-tags-checked.json`, from the newest `main`. Needs the GitHub CLI. Your working files are not touched. |
+| `--write` | Replaces the local `data/site-tags.csv` and `data/site-tags-checked.json`. You commit them yourself. |
 | `--force` | Accepts an export that drops many sites or leaves many untagged. |
+
+`data/site-tags-checked.json` records the date of the export, and the reminder (`check_site_tags_age.py`) counts from it. An export that matches the committed CSV exactly therefore still leads somewhere: `--pr` opens a pull request that changes only that record.
 
 The raw export names every Siteimprove user with access to each site. The script replaces those names with a fixed placeholder before anything is written, and blanks columns it does not know. [docs/site-tags.md](../docs/site-tags.md) has the routine and every message the script can stop with.
 
@@ -143,7 +145,7 @@ The output contains your sites' names and numbers. As a workflow ("Siteimprove A
 python3 scripts/check_site_tags_age.py --dry-run
 ```
 
-Says how old `data/site-tags.csv` is on the default branch and what it would do about the reminder issue. Without `--dry-run` it opens the issue when the file is older than the limit, and closes it when the file is fresh again. It needs the GitHub CLI, signed in. It does nothing while `data/` holds sample data.
+Says how long ago the site export was last imported, going by the newest commit on the default branch to `data/site-tags.csv` or `data/site-tags-checked.json`, and what it would do about the reminder issue. Without `--dry-run` it opens the issue when the last import is older than the limit, and closes it after the next one. It needs the GitHub CLI, signed in. It does nothing while `data/` holds sample data.
 
 ## stand_in_api.py
 
@@ -159,7 +161,7 @@ Describes the made-up account, prints the command that points the fetch at it, a
 python3 scripts/make_sample_data.py --end-date 2026-12-15
 ```
 
-Rebuilds `data/` as shipped: 119 sites, 57 checks, seventeen weekly observations. Options: `--out`, `--end-date`, `--weeks`, `--sites`, `--seed`, `--verbose`. The same options give the same files, byte for byte. It refuses to write where real data is.
+Rebuilds `data/` as shipped: 119 sites, 57 checks, seventeen weekly observations. Options: `--out`, `--end-date`, `--weeks`, `--sites`, `--seed`, `--verbose`. The same options give the same files, byte for byte. It refuses to write where real data is. It builds in a temporary folder and replaces the old sample data only when the new one is complete, so a build that stops changes nothing.
 
 [docs/sample-data.md](../docs/sample-data.md) covers the account, the stand-in and the generator.
 

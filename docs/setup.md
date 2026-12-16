@@ -256,7 +256,7 @@ On the **Variables** tab of the same page you can add any of these. None is requ
 | Variable | Default | What it changes |
 | --- | --- | --- |
 | `SITE_TAGS_REMINDER_ASSIGNEES` | nobody | Comma-separated GitHub user names to assign the "refresh the site export" reminder to, so they are notified. |
-| `SITE_TAGS_MAX_AGE_DAYS` | `30` | How old `data/site-tags.csv` may get before that reminder opens. |
+| `SITE_TAGS_MAX_AGE_DAYS` | `30` | How many days after the last import of the site export that reminder opens. |
 | `SITEIMPROVE_MAX_WORKERS` | `8` | How many sites the refresh asks about at once. Lower it if Siteimprove answers with "429 Too Many Requests". |
 | `SITEIMPROVE_TIMEOUT` | `300` | Seconds to wait for one answer from Siteimprove. Very large sites can take minutes. |
 
@@ -268,9 +268,9 @@ Run the import, this time asking for a pull request:
 python3 scripts/update_site_tags.py ~/Downloads/sites.csv --pr
 ```
 
-The script replaces the user names with a fixed placeholder, checks the file, and opens a pull request that replaces the sample `data/site-tags.csv` with yours. Your local files are not touched. Read the summary in the pull request, then merge it.
+The script replaces the user names with a fixed placeholder, checks the file, and opens a pull request that replaces the sample `data/site-tags.csv` with yours. The same pull request adds `data/site-tags-checked.json`, which records the date of the export for the monthly reminder. Your local files are not touched. Read the summary in the pull request, then merge it.
 
-Without the GitHub CLI, use `--write` instead of `--pr`. That replaces the local `data/site-tags.csv`, which you then commit and push yourself.
+Without the GitHub CLI, use `--write` instead of `--pr`. That writes both files locally, and you then commit and push them yourself.
 
 Do not skip this step. While `data/site-tags.csv` still lists the template's made-up sites, the refresh stops with *"does not match this Siteimprove account"* rather than publish your sites without tags next to sites that do not exist. (To run with no tags at all, delete the file instead.)
 
@@ -317,7 +317,7 @@ Then share the address and the password with the people who should see the dashb
 
 ## Afterwards
 
-- **Refresh the site export about once a month**, and whenever sites are added or retagged in Siteimprove. The Site tags reminder opens an issue when the file is over 30 days old. [site-tags.md](site-tags.md) has the routine.
+- **Refresh the site export about once a month**, and whenever sites are added or retagged in Siteimprove. The Site tags reminder opens an issue when the last import is over 30 days old. [site-tags.md](site-tags.md) has the routine.
 - **Read the guidance text with your accessibility lead.** The Common problems tab says who fixes each problem and how. That text is a draft meant to be edited: [guidance.md](guidance.md).
 - **Changes over time need two days of data.** The change strip on the Overview compares the newest observation with the one a month earlier, or with your first observation until a month has passed. On the first day it reads "Changes appear once two reliable snapshots exist." The Progress over time page starts on the second day too, and its shortcuts open one by one as the history grows: "Last week" after a week, "Last 3 months" after thirteen. [progress.md](progress.md)
 - **Check "points you can gain" against your own account** before you rely on it: [points.md](points.md#checking-it-against-your-own-account).

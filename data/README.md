@@ -12,6 +12,7 @@ data/
   rules.json             the same snapshot by accessibility check, with the sites that fail each
   refresh-status.json    whether the latest refresh attempt worked
   site-tags.csv          your Siteimprove site export, user names removed
+  site-tags-checked.json the date of the last export imported (from your first import on)
   history/
     index.json           the list of saved observations
     <time>-<digest>.json.gz   one observation per successful refresh
@@ -24,6 +25,7 @@ data/
 | `history/*.json.gz` | The nightly refresh | One file is added each time. Existing files are never changed. The Progress over time page is drawn from these. |
 | `history/index.json` | The nightly refresh | Rebuilt each time from the files in the folder. |
 | `site-tags.csv` | You, with `scripts/update_site_tags.py` | About once a month, and when sites are added or retagged. |
+| `site-tags-checked.json` | You, with `scripts/update_site_tags.py` | With every import, also one that found nothing to change. The site tags reminder counts from it. Not in the sample data. |
 
 [docs/data-format.md](../docs/data-format.md) describes every field of every file.
 
@@ -50,7 +52,7 @@ To drop early observations from comparisons, set [`trackingStart`](../docs/confi
 
 Everything here is plain text. **Anyone who can read the repository can read every site's results**, without the dashboard's password. That is why the repository must be private or internal.
 
-The published dashboard does not serve these files. The deploy encrypts each one and publishes only the encrypted copies: [docs/architecture.md](../docs/architecture.md#publishing-and-the-password). `site-tags.csv` is not published at all.
+The published dashboard does not serve these files. The deploy encrypts each one and publishes only the encrypted copies: [docs/architecture.md](../docs/architecture.md#publishing-and-the-password). `site-tags.csv` and `site-tags-checked.json` are not published at all.
 
 ## How it grows
 

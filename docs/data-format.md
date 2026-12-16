@@ -12,6 +12,7 @@ Everything the dashboard shows comes from a handful of files in [`data/`](../dat
 - [History observations](#history-observations)
 - [history/index.json](#historyindexjson)
 - [site-tags.csv](#site-tagscsv)
+- [site-tags-checked.json](#site-tags-checkedjson)
 - [The published copies](#the-published-copies)
 - [Changing the format](#changing-the-format)
 
@@ -25,6 +26,7 @@ Everything the dashboard shows comes from a handful of files in [`data/`](../dat
 | `data/history/<time>-<digest>.json.gz` | One observation per successful refresh. Never edited. | The archiver | Both pages: the live snapshot reads two for its change strip, Progress over time reads all of them |
 | `data/history/index.json` | The list of observations. | The archiver, the publisher | Both pages |
 | `data/site-tags.csv` | Your Siteimprove site export. | You, with `scripts/update_site_tags.py` | The fetch |
+| `data/site-tags-checked.json` | The date of the last export imported, whether or not it changed the CSV. | You, with `scripts/update_site_tags.py` | The site tags reminder |
 
 "The fetch" is [`scripts/fetch_siteimprove.py`](../scripts/fetch_siteimprove.py), "the archiver" is [`scripts/progress_history.py`](../scripts/progress_history.py) and "the publisher" is [`scripts/publish_progress.py`](../scripts/publish_progress.py). [architecture.md](architecture.md) says when each one runs.
 
@@ -142,8 +144,8 @@ The sample data that ships with the template has exactly this format. Open the f
 | Field | Type | Meaning | Page |
 | --- | --- | --- | --- |
 | `pages` | number | Pages Siteimprove scanned. `0` is a real value: nothing was scanned. | Yes |
-| `pages_source` | text | `"api"`, or `"csv"` when the API gave no count and the export's "Pages crawled in last scan" was used. | No |
-| `pages_with_issues` | number | The largest number of pages that any one failing check affects. The API does not say how many different pages have at least one issue, so the true figure can be higher. | Yes |
+| `pages_source` | text | `"api"`, or `"csv"` when the API gave no usable count (none, or not a whole number of 0 or more) and the export's "Pages crawled in last scan" was used. | No |
+| `pages_with_issues` | number | The largest number of pages that any one failing check affects. The API does not say how many different pages have at least one issue, so the true figure can be higher. A failing check without a usable page count fails the site's collection rather than count as 0 pages. | Yes |
 | `last_crawl` | time | When Siteimprove last scanned the site. | Yes |
 | `next_crawl` | time | When it plans to scan it again. | No |
 | `crawl_running` | true/false | A scan is running now. | No |
@@ -182,7 +184,7 @@ The dashboard's "Issues (occurrences)" is not `issues`. It is the sum of `by_lev
 | `pdf_count` | number | PDFs Siteimprove found on the site. | Yes |
 | `pdfs_with_issues` | number | PDFs with at least one accessibility issue. "PDFs to fix". | Yes |
 | `pdf_total_issues` | number | Issues in all PDFs together. | No |
-| `misspellings` | number | Confirmed misspellings. `null` without Siteimprove's Quality Assurance module. | Yes |
+| `misspellings` | number | Confirmed misspellings. `null` without Siteimprove's Quality Assurance module, and when the total Siteimprove sent is not a whole number of 0 or more (the same for the two fields below). | Yes |
 | `potential_misspellings` | number | Words Siteimprove is not sure about. | No |
 | `misspelling_pages` | number | Pages with a misspelling. | No |
 
@@ -407,12 +409,24 @@ Your Siteimprove site export, exactly as Siteimprove wrote it with one exception
 | Column | Used for |
 | --- | --- |
 | `Site ID` (or `ID`) | Matching a row to an API site. |
-| `Site URL` (or `URL`) | Matching when the ID does not match, and the address of an export-only row. |
+| `Site URL` (or `URL`) | Matching when the ID does not match, and the address of an export-only row. The pages link to an address only when it starts with `http://` or `https://`; anything else is shown as text. |
 | `Site name` (or `Name`) | Matching when neither ID nor address match, and the name of an export-only row. |
 | `Tags` (or `Labels`) | The site's tags, separated by commas, semicolons or vertical bars. |
 | `Pages crawled in last scan` | The page count when the API gives none. |
 
 Every other column is ignored. [site-tags.md](site-tags.md) covers the export itself.
+
+## site-tags-checked.json
+
+Written by the import script next to `site-tags.csv`, with every import:
+
+```json
+{
+  "export_date": "2026-12-14"
+}
+```
+
+`export_date` is the day the export file was last changed on the computer that imported it, normally the day it was downloaded. The [site tags reminder](site-tags.md#the-reminder) counts from the newest commit to this file or to the CSV, so an export that matched the committed CSV exactly still counts as an import. Nothing else reads it. The sample data has none.
 
 ## The published copies
 

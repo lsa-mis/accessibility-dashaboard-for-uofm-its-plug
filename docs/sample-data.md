@@ -127,6 +127,8 @@ Two consequences:
 
 Only do this in a repository that still holds sample data. The script refuses to touch a folder that holds real data.
 
+It builds everything in a temporary folder first and replaces the old sample data only once every week has been collected. A build that stops on the way, for example because you were in the middle of changing the fetch, changes nothing in `data/`: the pages keep working on the sample data that was there.
+
 ```bash
 python3 scripts/make_sample_data.py
 ```

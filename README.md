@@ -192,13 +192,13 @@ Three things to get right:
 python3 scripts/update_site_tags.py ~/Downloads/sites.csv --pr
 ```
 
-The script takes the user names out, checks the file, and opens a pull request that replaces the sample `data/site-tags.csv` with yours. Merge it, then delete the download. Without the GitHub CLI, use `--write` instead of `--pr` and commit and push `data/site-tags.csv` yourself. Do not skip this step: while the sample export is in place, the refresh stops and says that the file does not match your Siteimprove account.
+The script takes the user names out, checks the file, and opens a pull request that replaces the sample `data/site-tags.csv` with yours, together with `data/site-tags-checked.json`, which records the date of the export for the monthly reminder. Merge it, then delete the download. Without the GitHub CLI, use `--write` instead of `--pr` and commit and push those two files yourself. Do not skip this step: while the sample export is in place, the refresh stops and says that the file does not match your Siteimprove account.
 
 **7. Turn on GitHub Pages.** In your repository open **Settings → Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**. Nothing else on that page needs to change.
 
 **8. Run the first refresh.** Open **Actions → Refresh Siteimprove data**. If you disabled it in step 1, choose **Enable workflow**. Then choose **Run workflow** on `main`. The run collects every site, commits your data in place of the sample data, and starts the deploy. A few dozen sites take a couple of minutes; a thousand take half an hour or more. When it has finished, wait for the run it started under **Actions → Deploy static site to GitHub Pages** to turn green.
 
-**9. Open the dashboard.** The address is on the deploy run's summary page and under **Settings → Pages**. It normally looks like `https://<owner>.github.io/<repository>/`. Type the password. The yellow "This is sample data" notice is gone, and the sites are yours. **Progress over time** says that it needs a second snapshot; tomorrow night's refresh saves it. Send the address and the password to the people who should see the dashboard, by two different routes.
+**9. Open the dashboard.** The address is on the deploy run's summary page and under **Settings → Pages**. It normally looks like `https://<owner>.github.io/<repository>/`. Type the password. The yellow "This is sample data" notice is gone, and the sites are yours. **Progress over time** says that it needs a second snapshot, and shows its dates and filters once tomorrow night's refresh has saved it. Send the address and the password to the people who should see the dashboard, by two different routes.
 
 ### After the setup
 
@@ -210,7 +210,7 @@ From now on the data refreshes itself every night. What is left for people to do
 | --- | --- | --- |
 | Every night at 2 a.m. | Refresh Siteimprove data | Collects every site's results, commits them with a dated observation, then starts the deploy. A failed run changes nothing but a status file. |
 | Every push to `main` | Deploy static site to GitHub Pages | Encrypts the data with the shared password and publishes the two pages. |
-| Mondays at 9 a.m. | Site tags reminder | Opens an issue when `data/site-tags.csv` is more than 30 days old, and closes it once the file is updated. |
+| Mondays at 9 a.m. | Site tags reminder | Opens an issue when the site export was last imported more than 30 days ago, and closes it after the next import. |
 | Every pull request and push to `main` | Tests | Checks the settings file and runs the Python and JavaScript tests. |
 | By hand | Siteimprove API diagnostic | Prints the raw API responses for a few sites to the run log. Changes nothing. |
 

@@ -128,7 +128,7 @@ python3 -m unittest discover -s tests -p "test_*.py"
 node --test tests/*.test.js
 ```
 
-Both finish in well under a minute: 123 Python tests and 62 JavaScript tests at the time of writing. They use no network beyond `127.0.0.1`, no secrets and no Siteimprove account. [`tests/README.md`](../tests/README.md) says what each file covers.
+Both finish in well under a minute: 127 Python tests and 64 JavaScript tests at the time of writing. They use no network beyond `127.0.0.1`, no secrets and no Siteimprove account. [`tests/README.md`](../tests/README.md) says what each file covers.
 
 To run part of the Python tests, keep `discover` and add `-k`:
 
@@ -159,7 +159,8 @@ There is no build step. Edit a file, reload the browser.
 - **The order of the `<script>` tags in `index.html` and `progress.html` matters.** Each file uses only the ones above it. The last one starts the page: `dashboard.js` on the live snapshot, `progress-page.js` on Progress over time.
 - **Rules go in the "core" files.** `progress-core.js` and `problems-core.js` touch neither the page nor the network, so the same code runs in the browser and in Node. If you are deciding *what a number is*, it belongs there, with a test. `dashboard.js` and `progress-page.js` decide how it is shown.
 - **Everything is redrawn from the state.** A click changes the state and calls `renderAll()` (`render()` on Progress over time). There is nothing to keep in step by hand.
-- **A redraw must not lose the keyboard.** Most of a redraw replaces the buttons it draws, and a replaced button no longer has focus. On the live snapshot `renderAll()` notes the control that had focus and, when the redraw replaced it, focuses its replacement (`keepFocus()`). It finds the replacement by its `id`, or by its `data-` attributes inside the nearest parent that has an `id`. Give a new control one or the other.
+- **A redraw must not lose the keyboard.** Most of a redraw replaces the buttons it draws, and a replaced button no longer has focus. On the live snapshot `renderAll()` notes the control that had focus and, when the redraw replaced it, focuses its replacement (`keepFocus()`). It finds the replacement by its `id`, or by its `data-` attributes inside the nearest parent that has an `id`. Give a new control one or the other. Progress over time has no such catch-all: each handler that redraws says where focus goes. A control inside the report that starts a new comparison sets `focusAfterLoad`, because the report is hidden while the snapshots load. A button that disappears once used, such as "Clear filters" or "Show all", moves focus on itself (`focusRow()` for the first row it revealed). After a change, try it with the keyboard: if focus lands on the page itself, the next Tab starts from the top.
+- **Site addresses become links only through `ProgressCore.webAddress()`,** which lets through http and https only. An address in the site export can hold any text.
 - **Data is read in one way.** `ProgressClient.load(name)` returns a data file, decrypted on the published page and plain on your computer. The password screen is `ProgressClient.gate()`. A page never calls `fetch` for data itself.
 - **Text that reaches the page as HTML goes through `escapeHtml()`.** Site names, addresses and tags come from Siteimprove and are not to be trusted as markup. Cells of a downloaded CSV go through `ProgressCore.csvCell()`, which also stops a spreadsheet from running a cell as a formula.
 - **The browser console** shows errors from the page. It also prints one line of credits; leave it.

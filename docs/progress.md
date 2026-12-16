@@ -27,6 +27,8 @@ The dashboard's second page, `progress.html`. The live snapshot shows the latest
 | None | "No snapshots have been saved yet. The first refresh saves the first one." |
 | One | "Only one snapshot has been saved so far, on December 15, 2026. Progress over time needs two: the next refresh saves the second." |
 
+Until there are two, that sentence is all the page shows: the dates, the shortcuts and the filters appear with the second snapshot, and the search (Ctrl+K) offers only the way to the live snapshot.
+
 There is nothing to set up. The deploy publishes this page next to the live snapshot, and the same password opens both. Moving between the two pages in one browser tab does not ask for the password again.
 
 Every number on the page comes from the saved history, `data/history/`, so the page shows what was recorded on each date. The latest snapshot in `sites.json` and `rules.json` plays no part in it.
@@ -42,8 +44,8 @@ The comparison always ends on a saved date and starts on an earlier one. The pag
 | **Last week**, **Last month**, **Last 3 months** | Start 7 days, one calendar month or 91 days before the end date. When no snapshot was saved on exactly that day, the newest one before it is used. The start date button always shows the date in use: with weekly snapshots, **Last month** on 15 December starts on 10 November. |
 | **Since tracking began** | Start at the first snapshot that can be compared. |
 | The two date buttons after "Comparing" | Open a calendar. Days with a snapshot can be chosen; the others cannot. Either date can be changed. |
-| **← Earlier start**, **Later start →** | Move the start date by one snapshot. |
-| A dot on the trend chart, or **Start here** in the trend's table | Start the comparison on that snapshot. |
+| **← Earlier start**, **Later start →** | Move the start date by one snapshot. Keyboard focus stays on the button, so it can be pressed again; at the first or last possible start it moves to the other one. |
+| A dot on the trend chart, or **Start here** in the trend's table | Start the comparison on that snapshot. From the table, keyboard focus moves to "In plain words", the summary of the new comparison. |
 
 A shortcut that would start before the first snapshot is switched off, and a line under the shortcuts says why: "Last 3 months opens once there's a snapshot that far back." While the history is shorter than a month the page therefore opens on **Since tracking began**.
 
@@ -84,7 +86,7 @@ Every site that is on either date, with its score, its issues and its pages on b
 | **Needs reliable data** | On both dates, but without a confirmed score on at least one of them. The Status column says why. |
 | **Only at end**, **Only at start** | On one date only. The site was added or removed, or it moved in or out of the filters because its tags changed. |
 
-The table sorts by site, by score change and by occurrence change. It shows the first 100 rows until you choose **Show all**. **Export comparison CSV** downloads every site in the comparison, whichever filter is chosen here.
+The table sorts by site, by score change and by occurrence change. It shows the first 100 rows until you choose **Show all**, which moves keyboard focus to the 101st. **Export comparison CSV** downloads every site in the comparison, whichever filter is chosen here.
 
 ### Issues
 
@@ -120,9 +122,9 @@ These rules are also on the page itself, under **How these numbers work, and ter
 | **Find a site** | Part of a name or of a web address. |
 | An area | Chosen on the Areas tab. |
 
-The chosen filters are listed under "Showing", each with a button that removes it, next to **Clear filters**. Every tab, the trend and every export follow them.
+The chosen filters are listed under "Showing", each with a button that removes it, next to **Clear filters**. Every tab, the trend and every export follow them. Removing a filter, or all of them, moves keyboard focus to **Find a site**; the **Clear filters** link in an empty Sites table moves it to the table's heading.
 
-Ctrl+K, or Cmd+K on a Mac, finds a site from anywhere and offers the shortcuts as commands: "Compare with last week", "Show sites that slipped", "Share or export this comparison", "Go to the live snapshot".
+Ctrl+K, or Cmd+K on a Mac, finds a site from anywhere and offers the shortcuts as commands: "Compare with last week", "Show sites that slipped", "Share or export this comparison", "Go to the live snapshot". It offers only what can be done at that moment: a period only when a snapshot that far back exists, as with the shortcut buttons, and the rest once a comparison is on the page.
 
 ## Sharing a comparison
 

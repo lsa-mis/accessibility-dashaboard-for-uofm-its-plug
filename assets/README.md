@@ -15,14 +15,14 @@ Each page lists its scripts at the bottom, and the order matters: each file uses
 | File | Loaded by | Gives the page | What it does | Tested in |
 | --- | --- | --- | --- | --- |
 | [`config.js`](config.js) | Both | `DashboardConfig` | Fetches `dashboard.config.json` and fills in defaults. It never complains: the Python checker does that. | `tests/config.test.js`, `tests/test_config.py` |
-| [`progress-core.js`](progress-core.js) | Both | `ProgressCore` | The rules. Which sites are visible, which platform a site has, its areas, its ready line, whether its score is confirmed, which observation is "a month ago". How two saved observations compare: `compare()` for the change strip, `compareDates()` and `issueChanges()` for Progress over time. A sum that stays unknown when no site has the number (`sumKnown()`). Also the safe CSV cell. | `tests/progress-core.test.js` |
+| [`progress-core.js`](progress-core.js) | Both | `ProgressCore` | The rules. Which sites are visible, which platform a site has, its areas, its ready line, whether its score is confirmed, which observation is "a month ago". How two saved observations compare: `compare()` for the change strip, `compareDates()` and `issueChanges()` for Progress over time. A sum that stays unknown when no site has the number (`sumKnown()`). Also the safe CSV cell, and which site addresses may become links (`webAddress()`: http and https only). | `tests/progress-core.test.js` |
 | [`progress-client.js`](progress-client.js) | Both | `ProgressClient` | The password screen (`gate()`), and the one way to read a data file, encrypted on the published pages and plain on your computer (`load()`). Unpacks a compressed observation, and words the "refresh failed" and "data is overdue" warnings. | `tests/progress-client.test.js` |
 | [`progress-widget.js`](progress-widget.js) | Live snapshot | `ProgressWidget` | Draws the "Change since …" strip on the Overview. | |
 | [`problems-core.js`](problems-core.js) | Live snapshot | `ProblemsCore` | The figures behind the Common problems tab: totals for the sites in view, shares, audiences, sort orders, points, the training brief. | `tests/problems-core.test.js` |
 | [`siteimprove-links.js`](siteimprove-links.js) | Live snapshot | `SiteimproveLinks` | Builds links into the Siteimprove app for a site and for one problem on a site. Off until it is given the app's address. | `tests/siteimprove-links.test.js` |
 | [`rule-guidance.js`](rule-guidance.js) | Both | `RuleGuidance` | Text, not code: who fixes each Siteimprove check, where, why and how. Progress over time takes the plain names of the checks from it. Yours to edit: [docs/guidance.md](../docs/guidance.md). | `tests/rule-guidance.test.js` |
 | [`site-panel.js`](site-panel.js) | Both | `SitePanel` | The side panel: a site's details on the live snapshot, "Share or export" on Progress over time. Keeps keyboard focus inside and returns it on closing. | |
-| [`site-search.js`](site-search.js) | Both | `SiteSearch` | The search that opens with Ctrl+K or Cmd+K: sites and quick actions, driven by the arrow keys. It closes, and gives focus back to where it was, before it runs the chosen action. | |
+| [`site-search.js`](site-search.js) | Both | `SiteSearch` | The search that opens with Ctrl+K or Cmd+K: sites and quick actions, driven by the arrow keys. It opens on top of an open side panel. It closes, and gives focus back to where it was, before it runs the chosen action. | |
 | [`credits.js`](credits.js) | Both | `Credits` | Credits for the work the dashboard is built on. Not part of the normal interface; the comment at the top of the file says where they appear. Please keep them. | |
 | [`dashboard.js`](dashboard.js) | Live snapshot | | The live snapshot itself: filters, the five tabs, the tables and the downloads. Starts the page, at the bottom of the file. | By hand, in the browser |
 | [`progress-page.js`](progress-page.js) | Progress | | Progress over time itself: the two dates and their calendar, the four tabs, the trend and the exports. Starts the page, at the bottom of the file. [docs/progress.md](../docs/progress.md) | By hand, in the browser |
@@ -64,7 +64,7 @@ Progress over time does the same at the bottom of `progress-page.js`: `boot()` l
 `progress-client.js` holds it for both pages, and three rules in it must survive any change:
 
 - **The browser never submits the password form.** The script takes over the form as soon as it is loaded, before the settings or the data have arrived, and always cancels the browser's own submission. The password field has no `name`, so even a submission that slipped through would carry nothing into the address.
-- **A password is checked against a file asked for at that moment,** never against one the page kept from when it opened. A deploy may have happened in between.
+- **A password is checked against a file asked for at that moment,** never against one the page kept from when it opened. A deploy may have happened in between. The password is read from the box once, and that same password is the one kept for the session: the box stays editable while the key is made.
 - **Each file is opened with a key made from the salt that the file itself states.** Every deploy uses a new salt, and a page can stay open across a deploy. One key is made for each deploy the page meets, however many files ask for it.
 
 ## Where to change common things
@@ -88,9 +88,9 @@ Progress over time does the same at the bottom of `progress-page.js`: `boot()` l
 
 ## When you edit these files
 
-- **Escape what comes from the data.** Site names, addresses and tags are written into the page through `escapeHtml()`. Cells of a download go through `ProgressCore.csvCell()`, which also keeps a spreadsheet from running a cell as a formula.
+- **Escape what comes from the data.** Site names, addresses and tags are written into the page through `escapeHtml()`. Cells of a download go through `ProgressCore.csvCell()`, which also keeps a spreadsheet from running a cell as a formula. A site's address becomes a link only through `ProgressCore.webAddress()`, which lets through http and https and nothing else.
 - **A missing number is `null` and is shown as "—".** Do not let `|| 0` turn it into a zero that reaches the screen. To add a number up over sites, use `ProgressCore.sumKnown()`: it gives `null` when no site has the number.
-- **Keep the pages usable without a mouse and with a screen reader.** Real buttons, visible focus, a text for everything a colour or a bar says. Focus stays on a control after it was used, moves to the heading of what a click opened further down the page, and returns to where it was when a panel closes.
+- **Keep the pages usable without a mouse and with a screen reader.** Real buttons, visible focus, a text for everything a colour or a bar says. Focus stays on a control after it was used, moves to the heading of what a click opened further down the page, and returns to where it was when a panel closes. A button that disappears once used ("Clear filters", "Show all") hands focus on before it goes: [docs/development.md](../docs/development.md#working-on-the-page) says how each page does it.
 - **Read data through `ProgressClient.load()` only,** and leave the password to `ProgressClient.gate()`.
 - **No build, no dependencies.** Classic scripts that work as they are in a browser from 2023 or later.
 - **Reload without the cache** to see an edit: Cmd+Shift+R or Ctrl+Shift+R. On GitHub Pages, browsers may keep the old scripts for about ten minutes after a deploy.

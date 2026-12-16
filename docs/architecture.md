@@ -87,7 +87,7 @@ The workflow is [`.github/workflows/fetch-siteimprove.yml`](../.github/workflows
    "Not available" here means the API answered 400, 403 or 404 for that site: never scanned, module not licensed, or no such list. That is normal and does not fail the run.
 
 6. **Try again when Siteimprove is busy.** A "429 Too Many Requests", a 5xx answer, a timeout or a dropped connection is retried, up to five attempts in all, waiting 5, 10, 15 and 20 seconds between them. Each answer may take up to 300 seconds (`SITEIMPROVE_TIMEOUT`).
-7. **Stop if any site failed.** A site that still fails after the retries is named in the log (`! skipping site …`), the others are finished, and then the run stops with "Collection incomplete". Nothing is written.
+7. **Stop if any site failed.** A site that still fails after the retries is named in the log (`! skipping site …`), the others are finished, and then the run stops with "Collection incomplete". Nothing is written. A site also fails when a failing check in its list has no usable count of occurrences or of pages: a count is a whole number of 0 or more, and anything else is never read as 0. (Totals that only fill in a field, such as the spelling totals or a site's page count, become "not available" instead.)
 8. **Add the sites that are only in the export,** with their tags and no numbers.
 9. **Fill in missing targets.** For a site with a score but no target yet, see [estimated targets](#estimated-targets) below.
 10. **Work out the points** each failing check is worth on each site ([points.md](points.md)), and roll the checks up across sites.
@@ -291,7 +291,7 @@ The rules that matter (which sites count, what "ready" means, how two dates are 
 | --- | --- | --- | --- | --- |
 | Refresh Siteimprove data | `fetch-siteimprove.yml` | Nightly, by hand | Write to the repository, start workflows | `SITEIMPROVE_EMAIL`, `SITEIMPROVE_API_KEY`; variables `SITEIMPROVE_MAX_WORKERS`, `SITEIMPROVE_TIMEOUT` |
 | Deploy static site to GitHub Pages | `pages.yml` | Push to `main`, by hand, started by the refresh | Read the repository, deploy Pages | `DASHBOARD_PASSWORD` |
-| Site tags reminder | `site-tags-reminder.yml` | Mondays, when the export changes, by hand | Read the repository, open and close issues | Variables `SITE_TAGS_MAX_AGE_DAYS`, `SITE_TAGS_REMINDER_ASSIGNEES` |
+| Site tags reminder | `site-tags-reminder.yml` | Mondays, after an import of the export, by hand | Read the repository, open and close issues | Variables `SITE_TAGS_MAX_AGE_DAYS`, `SITE_TAGS_REMINDER_ASSIGNEES` |
 | Siteimprove API diagnostic | `siteimprove-diagnostic.yml` | By hand | Read the repository | `SITEIMPROVE_EMAIL`, `SITEIMPROVE_API_KEY` |
 | Tests | `tests.yml` | Pull requests, push to `main`, by hand | Read the repository | None |
 

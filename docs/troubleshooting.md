@@ -68,7 +68,7 @@ The workflow is **Refresh Siteimprove data**. Find the message in the failed ste
 | `ConnectionError`, `ChunkedEncodingError` | The connection dropped. | Run again. |
 | `HTTPError 401` in the middle of a run | The key stopped working during the run. | Check the key. |
 | `ListDidNotAddUp: Siteimprove list … did not add up: …` | The site's list of failing checks, or of PDFs, arrived incomplete twice in a row: for example `page 2 of 3 came back empty` or `4 items received, total_items is 5`. | Run again. A scan that finishes on that site while the refresh reads it is the usual cause. If one site fails every night, report it to Siteimprove with the address in the line. |
-| `ValueError: …` | Siteimprove returned something the fetch does not understand. The message says what, for example `Malformed Siteimprove issue: missing or invalid occurrence count`: a failing check without a usable count, which is never read as zero. | Run the **Siteimprove API diagnostic** workflow with that site ID and read the raw answer. |
+| `ValueError: …` | Siteimprove returned something the fetch does not understand. The message says what, for example `Malformed Siteimprove issue: missing or invalid occurrence count` (or `page count`): a failing check without a usable count of occurrences or of pages, which is never read as zero. | Run the **Siteimprove API diagnostic** workflow with that site ID and read the raw answer. |
 
 Lines that say `retry 2 after 10s (503)` are normal. They only matter when the fifth attempt fails too.
 
@@ -144,7 +144,7 @@ A page that is already open keeps showing the data it has loaded. When it needs 
 | "Progress history is unavailable: …" | The history could not be read, on either page. "HTTP 404" means the index is missing from the published data. "requires a browser with gzip decompression support" means an old browser: Firefox and Safari gained this in 2023. | Run the deploy. Update the browser. |
 | "The password no longer opens this data. Reload the page and enter the dashboard's current password", after "Failed to load data:" or "Progress history is unavailable:" | The dashboard's password was changed while this page was open. | Reload the page and type the new password. |
 | "No snapshots have been saved yet. The first refresh saves the first one." | Progress over time found an empty history, or every observation is older than `trackingStart`. | Run the refresh. Check [`trackingStart`](configuration.md#trackingstart). |
-| "Only one snapshot has been saved so far … Progress over time needs two" | The history holds one day. | Wait for the next nightly refresh. |
+| "Only one snapshot has been saved so far … Progress over time needs two" | The history holds one day. The dates and filters stay hidden until there is a second. | Wait for the next nightly refresh. |
 | Other messages on Progress over time | | [progress.md](progress.md#messages-on-the-page) |
 | "Page counts are not available for these sites", or "—" in a card on the Overview | None of the sites in view has that count. A total covers the sites that have the number and is never filled in with zero. | Open the Missing data tab for the reason. |
 | "No scores were collected in the latest pull." | Sites were collected, but none has a score. | The site target is not set up in Siteimprove, or every scan failed. See the Missing data tab. |
@@ -197,7 +197,7 @@ A page that is already open keeps showing the data it has loaded. When it needs 
 | A site has no tags, and another site with the same name has some | The export lists this site without tags. A site takes its tags from its own row and never from a namesake. | Tag the site in Siteimprove, then export and import again. |
 | The refresh log says `… URL(s) or name(s) shared by rows with different tags are not used` | Two rows of the export have the same address or the same name and different tags, so that address or name cannot say which row a site belongs to. Sites are still found by their ID. | Nothing, as long as every site is in the export. A site that is missing from the export and shares its name with another stays untagged until the next export. |
 | A tag changed in Siteimprove and the dashboard still shows the old one | Tags come only from the committed export. | Export and import again. |
-| A "Refresh site-tags.csv" issue keeps opening | The file is older than the limit. | Import a fresh export; the issue closes itself. To change the limit: [site-tags.md](site-tags.md#the-reminder). |
+| A "Refresh site-tags.csv" issue keeps opening | The last import is older than the limit. | Import a fresh export and merge the pull request; the issue closes itself. If nothing changed in Siteimprove, the pull request only records the check, and merging it is what counts. To change the limit: [site-tags.md](site-tags.md#the-reminder). |
 | The import script stops | It explains why. | [site-tags.md](site-tags.md#when-the-script-stops) |
 
 ## On your own computer

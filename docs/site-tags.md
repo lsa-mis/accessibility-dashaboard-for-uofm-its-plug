@@ -42,20 +42,22 @@ Do this about once a month, and whenever sites were added, removed or retagged i
 
    The script commits the cleaned file on a new branch cut from the latest `main` and opens a pull request with the same summary. Your local files and your current branch are not touched.
 
+   If nothing changed in Siteimprove since the last import, the export matches the committed file exactly. The pull request then changes only `data/site-tags-checked.json`, the record of the check: see [The reminder](#the-reminder).
+
 4. **Merge the pull request.** The new tags are used at the next nightly refresh. To use them sooner, run **Actions → Refresh Siteimprove data → Run workflow**.
 
 5. **Delete the download.** `~/Downloads/sites.csv` still lists user names.
 
 **The raw export names every user with access to each site.** Never commit it, attach it to an issue or paste from it. Always go through the script, which keeps the names out. As a safety net, a file named `sites.csv` in the repository folder is ignored by Git.
 
-`--pr` needs the [GitHub CLI](https://cli.github.com), signed in. Without it, use `--write`, which replaces your local `data/site-tags.csv` and commits nothing. Then commit and push that one file yourself.
+`--pr` needs the [GitHub CLI](https://cli.github.com), signed in. Without it, use `--write`, which replaces your local `data/site-tags.csv` and `data/site-tags-checked.json` and commits nothing. Then commit and push those two files yourself.
 
 | Command | What it does |
 | --- | --- |
 | `update_site_tags.py <export>` | Preview: prints the summary, writes nothing. |
 | `update_site_tags.py <export> --tags` | Lists every tag in the export and what the settings file makes of it. Writes nothing. |
-| `update_site_tags.py <export> --pr` | Commits the cleaned file on a new branch from the latest `main` and opens a pull request. |
-| `update_site_tags.py <export> --write` | Replaces the local `data/site-tags.csv`. Commits nothing. |
+| `update_site_tags.py <export> --pr` | Commits the cleaned file and the record of the check on a new branch from the latest `main` and opens a pull request. |
+| `update_site_tags.py <export> --write` | Replaces the local `data/site-tags.csv` and `data/site-tags-checked.json`. Commits nothing. |
 | `--force` with `--pr` or `--write` | Accepts an export that drops many sites or leaves many untagged. See [When the script stops](#when-the-script-stops). |
 
 ## What the import script does
@@ -71,6 +73,8 @@ Every other byte of the export is preserved: its encoding (UTF-16 as Siteimprove
 **3. It compares with the file in the repository** and prints what changed. It refuses an export that looks filtered or cut short: one that is missing more than a fifth of the sites in the current file, or in which more than a tenth of the sites have no tags.
 
 **4. It writes the result,** if you asked it to. With `--pr` it works in a temporary copy of the repository cut from the latest `main` on GitHub, so it does not matter what your local checkout looks like, and it compares with the file on `main`, not with your local file. Only one site-tags pull request may be open at a time.
+
+With the CSV it writes a second, small file, `data/site-tags-checked.json`. It holds one thing, the date of the export (`{"export_date": "2026-12-14"}`), and the [reminder](#the-reminder) counts from it. An export that matches the committed file exactly changes no tags, but it is a check all the same: the script then writes only this record, unless it already holds that date.
 
 While the repository still holds the template's sample data, the current file is the sample export. There is nothing meaningful to compare with, so the script says so and reports only what your export contains.
 
@@ -176,16 +180,23 @@ The script prints `Stopped:` and a reason, and writes nothing.
 | `Internal check failed: …` | The script could not prove that it changed only what it meant to. Nothing was written. Keep the export and report the problem to whoever maintains your copy of the dashboard. |
 | `` `git …` failed. `` | A Git or GitHub command failed; its own message follows. The usual causes are no network, or no permission to push to the repository. |
 
-`Nothing to do: … already holds this export.` is not an error: the repository is up to date.
+Two answers are not errors:
+
+| It says | Meaning |
+| --- | --- |
+| `… already holds this export, so the tags are current.` | Nothing changed in Siteimprove since the last import. With `--pr` the script opens a pull request that changes only `data/site-tags-checked.json`, titled "Confirm site tags data from … Siteimprove export". Merge it: that is what tells the reminder the export was checked. |
+| `Nothing to do: … already holds this export, and its check is recorded.` | The repository is up to date, the record of the check included. |
 
 ## The reminder
 
-Because nothing refreshes the file on its own, the **Site tags reminder** workflow watches its age.
+Because nothing refreshes the file on its own, the **Site tags reminder** workflow watches how long ago the export was last imported.
 
-- Every Monday at 9 a.m. (`America/Detroit`), and whenever `data/site-tags.csv` changes on `main`, it looks up when the file was last committed.
+- Every Monday at 9 a.m. (`America/Detroit`), and whenever `data/site-tags.csv` or `data/site-tags-checked.json` changes on `main`, it looks up the newest commit to either file. That is the last import, also when the export changed nothing.
 - When that was more than 30 days ago it opens one GitHub issue titled "Refresh site-tags.csv (last updated YYYY-MM-DD)", with the steps above. It never opens a second one while the first is open.
-- When the file is updated it closes the issue with a comment.
+- After the next import it closes the issue with a comment.
 - While the repository still holds the template's sample data it does nothing.
+
+Without the record, an export identical to the committed file would leave the CSV's last commit where it was, and the issue would reopen every Monday however often someone checked.
 
 Two repository variables adjust it (**Settings → Secrets and variables → Actions → Variables**):
 
@@ -221,7 +232,9 @@ When rows disagree, the line ends with a count: `(2 URL(s) or name(s) shared by 
 
 **The list of sites.** A site that is in the file but that the API did not return is still shown, with its name, address and tags and no numbers. The Missing data tab lists it as "In the site export only". The usual reasons are that the API user has no access to the site, or that the site was deleted in Siteimprove after the export was made.
 
-**A page count,** as a fallback. When the API gives no page count for a site, "Pages crawled in last scan" from the file is used.
+**A page count,** as a fallback. When the API gives no usable page count for a site, "Pages crawled in last scan" from the file is used. A cell that is not a whole number of 0 or more is left out, never read as a count.
+
+The fetch takes nothing from `data/site-tags-checked.json`; only the reminder reads it.
 
 Two guards stop a refresh rather than publish something misleading:
 

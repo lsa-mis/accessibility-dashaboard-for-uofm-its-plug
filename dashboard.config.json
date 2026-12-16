@@ -1,0 +1,29 @@
+{
+  "_note": "The one settings file. Every key is explained in docs/configuration.md. Check your edits with: python3 scripts/dashboard_config.py",
+
+  "unit": "Example Unit",
+  "title": "Example Unit Web Accessibility Data Dashboard",
+  "slug": "example-unit",
+
+  "deadline": "2027-04-24",
+  "refreshLabel": "every night at 2 a.m. Detroit time",
+  "timezone": "America/Detroit",
+
+  "platforms": [
+    { "name": "WordPress", "tags": ["WordPress", "WP"], "tagPrefixes": ["WP-"] },
+    { "name": "Drupal", "tags": ["Drupal"] },
+    { "name": "Google Sites", "tags": ["Google Sites", "Google-Sites"] },
+    { "name": "Custom apps", "tags": ["Custom Apps", "Custom-Apps"] }
+  ],
+  "uncategorizedPlatform": "Uncategorized",
+  "excludedTags": ["Test Sites", "Development"],
+  "nonAreaTags": ["Example Unit", "Cloud Hosting", "On-Premises"],
+
+  "readyLine": { "default": 98, "byPlatform": {} },
+
+  "scanStaleDays": 14,
+  "trackingStart": null,
+  "ignoredHosts": ["weblogin.umich.edu", "shibboleth.umich.edu", "accounts.google.com"],
+
+  "siteimproveAppUrl": "https://my2.us.siteimprove.com"
+}

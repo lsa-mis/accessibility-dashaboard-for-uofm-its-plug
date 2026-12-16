@@ -1,0 +1,76 @@
+site,rule_id,check,conformance,failed,passed,siteimprove_points
+Site A,111,Interactive element does not meet enhanced size,aaa,21026,1910,1.57
+Site A,73,Line height is below minimum value,aaa,2524,1210,1.5
+Site A,57,Text not included in an ARIA landmark,aria,51411,1128,0.53
+Site A,66,Color contrast does not meet enhanced requirement,aaa,3717,37022,0.05
+Site A,68,Container element is empty,a,313,5600,1.05
+Site A,74,Font size is fixed,aaa,775,685,1.44
+Site A,85,Overuse of italics,si,149,3585,0.32
+Site A,53,Headings are not structured,si,98,257,0.41
+Site A,11,Link missing a text alternative,a,37,36447,0.55
+Site A,14,Visible label and accessible name do not match,a,24,36,1.24
+Site A,2,Image missing a text alternative,a,23,1415,0.69
+Site A,80,Line height is fixed,aaa,381,180,1.48
+Site A,62,Links are not clearly identifiable,a,114,493,1.17
+Site A,69,Color contrast does not meet minimum requirement,aa,23,37305,0
+Site A,13,Inline frame missing a text alternative,a,5,209,0.53
+Site A,78,Content missing after heading,si,4,789,0.13
+Site A,84,Scrollable element is not keyboard accessible,a,1,2,0.79
+Site A,60,Grouped form controls missing an accessible name,si,1,0,0.53
+Site A,64,Empty headings,a,2,909,0.25
+Site A,42,Role not inside the required context,a,3,33367,0.21
+Site A,71,Uneven spacing in text,aaa,2,3732,0.21
+Site A,70,HTML element is deprecated or obsolete,si,1,555,0.06
+Site B,111,Interactive element does not meet enhanced size,aaa,180574,9542,1.57
+Site B,80,Line height is fixed,aaa,4837,597,1.56
+Site B,84,Scrollable element is not keyboard accessible,a,16,2,1.52
+Site B,74,Font size is fixed,aaa,7324,4173,1.5
+Site B,73,Line height is below minimum value,aaa,15972,16447,1.47
+Site B,2,Image missing a text alternative,a,1212,10424,1.2
+Site B,14,Visible label and accessible name do not match,a,65,350,1.1
+Site B,11,Link missing a text alternative,a,1325,333083,0.89
+Site B,62,Links are not clearly identifiable,a,103,25168,0.72
+Site B,64,Empty headings,a,38,7415,0.65
+Site B,60,Grouped form controls missing an accessible name,si,1,0,0.53
+Site B,57,Text not included in an ARIA landmark,aria,473354,7531,0.53
+Site B,42,Role not inside the required context,a,56,273720,0.51
+Site B,68,Container element is empty,a,19,41764,0.44
+Site B,53,Headings are not structured,si,934,2910,0.44
+Site B,13,Inline frame missing a text alternative,a,7,1941,0.43
+Site B,85,Overuse of italics,si,867,31552,0.34
+Site B,78,Content missing after heading,si,51,5597,0.24
+Site B,71,Uneven spacing in text,aaa,3,32416,0.21
+Site B,72,Text in all caps,si,4,32415,0.08
+Site B,66,Color contrast does not meet enhanced requirement,aaa,23516,363220,0.04
+Site B,69,Color contrast does not meet minimum requirement,aa,164,363828,0
+Site C,111,Interactive element does not meet enhanced size,aaa,92055,5337,1.57
+Site C,73,Line height is below minimum value,aaa,16107,13982,1.48
+Site C,57,Text not included in an ARIA landmark,aria,239578,5178,0.53
+Site C,66,Color contrast does not meet enhanced requirement,aaa,51076,155128,0.12
+Site C,53,Headings are not structured,si,1650,6281,0.43
+Site C,74,Font size is fixed,aaa,2444,2459,1.45
+Site C,2,Image missing a text alternative,a,1110,7983,1.21
+Site C,85,Overuse of italics,si,376,29713,0.3
+Site C,78,Content missing after heading,si,1060,7558,0.4
+Site C,64,Empty headings,a,544,9403,1.08
+Site C,69,Color contrast does not meet minimum requirement,aa,5418,188077,0.02
+Site C,11,Link missing a text alternative,a,215,154647,0.71
+Site C,80,Line height is fixed,aaa,1684,504,1.53
+Site C,13,Inline frame missing a text alternative,a,44,1299,0.83
+Site C,62,Links are not clearly identifiable,a,35,7369,0.64
+Site C,72,Text in all caps,si,33,30056,0.18
+Site C,68,Container element is empty,a,233,24913,0.85
+Site C,42,Role not inside the required context,a,31,156366,0.46
+Site C,14,Visible label and accessible name do not match,a,19,1147,0.67
+Site C,84,Scrollable element is not keyboard accessible,a,7,2,1.43
+Site C,18,ARIA attribute unsupported or prohibited,aria,18,5964,0.18
+Site C,61,Page does not start with a level 1 heading,si,3,2013,0.1
+Site C,71,Uneven spacing in text,aaa,5,30084,0.27
+Site C,8,Form field missing a label,a,2,2051,0.23
+Site C,77,Table cell missing context,a,203,2530,1.06
+Site C,60,Grouped form controls missing an accessible name,si,1,0,0.53
+Site C,76,Table header cell is missing a header role,a,5,1765,0.38
+Site C,12,Button missing a text alternative,a,3,2792,0.28
+Site C,4,Page language has not been identified,a,1,2016,0.14
+Site C,1,Page missing a title,a,1,2016,0.14
+Site C,59,Page missing headings,si,1,2016,0.05
